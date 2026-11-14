@@ -455,9 +455,8 @@ button {
   left: 50%;
   transform: translate(-50%, -50%);
   width: 100%;
-  -webkit-mask-image: linear-gradient(to top, transparent, #101828 60%, #101828 40%, transparent);
+    -webkit-mask-image: linear-gradient(to top, transparent, #10182863 60%, #101828 40%, transparent);
     mask-image: linear-gradient(to top, transparent, #101828 40%, #101828 60%, transparent);
-    opacity: 60%;
 }
 
 .sobre-txt {
@@ -509,7 +508,184 @@ button {
 
 .label svg {
   width: 30px;
-  background-color: goldenrod;
+  background-color: rgba(211, 170, 20, 1.00);
   padding: 5px;
   border-radius: 50px;
 }
+
+.caixas {
+  position: absolute;
+  top: 210%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(1200px, calc(100% - 48px));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.cards-info {
+  position: absolute;
+  top: 150%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  text-align: center;
+  font-family: "P22 Mackinac W01 Book", Georgia, serif;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cards-info h1 {
+  font-weight: 500;
+}
+
+.cards-info p {
+  font-size: 11px;
+}
+
+.card {
+  position: relative;
+  width: auto;
+  height: 500px;
+  color: #000;
+  background-image: url('../pic1/card\ \(1\).jpg');
+  background-image: linear-gradient(rgba(0, 0, 0, 0.486), rgba(0, 0, 0, 0.486)), url('../pic1/card\ \(1\).jpg');
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  align-items: center;
+  text-align: left;
+
+  border: 1px solid #6b6b6b;
+  border-radius: 10px;
+  z-index: 1;
+  color: white;
+  font-size: 12px;
+}
+
+.card1 {
+  position: relative;
+  width: auto;
+  height: 500px;
+  color: #000;
+  background-image: url('../pic1/card\ \(2\).jpg');
+  background-image: linear-gradient(rgba(0, 0, 0, 0.486), rgba(0, 0, 0, 0.486)), url('../pic1/card\ \(2\).jpg');
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  align-items: center;
+  text-align: left;
+
+  border: 1px solid #6b6b6b;
+  border-radius: 10px;
+  z-index: 1;
+  color: white;
+  font-size: 12px;
+}
+
+.card2 {
+  position: relative;
+  width: auto;
+  height: 500px;
+  color: #000;
+  background-image: url('../pic1/card\ \(3\).jpg');
+  background-image: linear-gradient(rgba(0, 0, 0, 0.486), rgba(0, 0, 0, 0.486)), url('../pic1/card\ \(3\).jpg');
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  align-items: center;
+  text-align: left;
+
+  border: 1px solid #6b6b6b;
+  border-radius: 10px;
+  z-index: 1;
+  color: white;
+  font-size: 12px;
+}
+
+.card3 {
+  position: relative;
+  width: auto;
+  height: 500px;
+  color: #000;
+  background-image: url('../pic1/card\ \(4\).jpg');
+  background-image: linear-gradient(rgba(0, 0, 0, 0.486), rgba(0, 0, 0, 0.486)), url('../pic1/card\ \(4\).jpg');
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  align-items: center;
+  text-align: left;
+
+  border: 1px solid #6b6b6b;
+  border-radius: 10px;
+  z-index: 1;
+  color: white;
+  font-size: 12px;
+}
+
+.card p {
+  font-size: 12px;
+}
+
+.card-txt {
+  position: absolute;
+  top: 80%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.card1 p {
+  font-size: 12px;
+}
+
+.card-txt {
+  position: absolute;
+  top: 80%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.card2 p {
+  font-size: 12px;
+}
+
+.card-txt {
+  position: absolute;
+  top: 80%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.card3 p {
+  font-size: 12px;
+}
+
+.card-txt {
+  position: absolute;
+  top: 80%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
