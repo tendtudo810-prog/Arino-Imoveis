@@ -14,7 +14,7 @@
       rel="stylesheet"
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Manrope:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/sobre.css" />
@@ -77,6 +77,11 @@
     </nav>
 
     <main>
+      <!-- =====================================================
+           1. HERO
+           label e texto agora ficam DENTRO do .container-bg,
+           que é o elemento posicionado (position: relative).
+           ===================================================== -->
       <div class="container-bg">
         <video
           src="pic1/relaxing-sci-fi-liminal-space.mp4"
@@ -85,27 +90,30 @@
           muted
           playsinline
         ></video>
+
+        <div class="label">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+            <!--!Font Awesome Free v7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.-->
+            <path
+              fill="rgb(0, 0, 0)"
+              d="M341.8 72.6C329.5 61.2 310.5 61.2 298.3 72.6L74.3 280.6C64.7 289.6 61.5 303.5 66.3 315.7C71.1 327.9 82.8 336 96 336L112 336L112 512C112 547.3 140.7 576 176 576L464 576C499.3 576 528 547.3 528 512L528 336L544 336C557.2 336 569 327.9 573.8 315.7C578.6 303.5 575.4 289.5 565.8 280.6L341.8 72.6zM264 320C264 289.1 289.1 264 320 264C350.9 264 376 289.1 376 320C376 350.9 350.9 376 320 376C289.1 376 264 350.9 264 320zM208 496C208 451.8 243.8 416 288 416L352 416C396.2 416 432 451.8 432 496C432 504.8 424.8 512 416 512L224 512C215.2 512 208 504.8 208 496z"
+            />
+          </svg>
+          <label for="#">Conheça a Arino Imóveis</label>
+        </div>
+
+        <div class="sobre-txt">
+          <h1>Muito além de encontrar imóveis.</h1>
+          <p>
+            Elegante, profissional e combina com uma imobiliária que quer
+            transmitir confiança.
+          </p>
+        </div>
       </div>
 
-      <div class="label">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
-          <!--!Font Awesome Free v7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.-->
-          <path
-            fill="rgb(0, 0, 0)"
-            d="M341.8 72.6C329.5 61.2 310.5 61.2 298.3 72.6L74.3 280.6C64.7 289.6 61.5 303.5 66.3 315.7C71.1 327.9 82.8 336 96 336L112 336L112 512C112 547.3 140.7 576 176 576L464 576C499.3 576 528 547.3 528 512L528 336L544 336C557.2 336 569 327.9 573.8 315.7C578.6 303.5 575.4 289.5 565.8 280.6L341.8 72.6zM264 320C264 289.1 289.1 264 320 264C350.9 264 376 289.1 376 320C376 350.9 350.9 376 320 376C289.1 376 264 350.9 264 320zM208 496C208 451.8 243.8 416 288 416L352 416C396.2 416 432 451.8 432 496C432 504.8 424.8 512 416 512L224 512C215.2 512 208 504.8 208 496z"
-          />
-        </svg>
-        <label for="#">Conheça a Arino Imóveis</label>
-      </div>
-
-      <div class="sobre-txt">
-        <h1>Muito além de encontrar imóveis.</h1>
-        <p>
-          Elegante, profissional e combina com uma imobiliária que quer
-          transmitir confiança.
-        </p>
-      </div>
-
+      <!-- =====================================================
+           2. CARDS "O QUE DEFINE A NOSSA FORMA DE TRABALHAR"
+           ===================================================== -->
       <div class="cards-info">
         <h1>O que define a nossa forma de trabalhar?</h1>
         <p>
@@ -160,22 +168,326 @@
         </div>
       </div>
 
+      <!-- =====================================================
+           3. CTA (agora fechada corretamente)
+           ===================================================== -->
       <div class="cta">
         <video src="pic1/cta.mp4" autoplay playsinline muted loop></video>
         <div class="cta-txt">
           <label for="#">ARINO IMÓVEIS</label>
           <h2>Encontre o lugar onde tudo faz sentido.</h2>
           <p>
-            Encontrar o imóvel ideal é o início de uma nova história. Por isso, acompanhamos você em cada etapa dessa jornada, com atenção aos detalhes, transparência e dedicação para encontrar um espaço que traduza seus objetivos, valorize suas conquistas e faça cada novo momento valer a pena.
+            Encontrar o imóvel ideal é o início de uma nova história. Por isso,
+            acompanhamos você em cada etapa dessa jornada, com atenção aos
+            detalhes, transparência e dedicação para encontrar um espaço que
+            traduza seus objetivos, valorize suas conquistas e faça cada novo
+            momento valer a pena.
           </p>
           <div class="f1">
-          <a href="imoveis.html" class="btn-cta">Descubra seu próximo endereço</a>
-          <a href="https://wa.me/5561996973773?text=Olá,%20vi%20o%20site%20da%20Arino%20Imóveis%20e%20gostaria%20de%20mais%20informações." class="btn-cta1">Entre em Contato</a>
-        </div>
+            <a href="imoveis.html" class="btn-cta"
+              >Descubra seu próximo endereço</a
+            >
+            <a
+              href="https://wa.me/5561996973773?text=Olá,%20vi%20o%20site%20da%20Arino%20Imóveis%20e%20gostaria%20de%20mais%20informações."
+              class="btn-cta1"
+              >Entre em Contato</a
+            >
+          </div>
         </div>
       </div>
+
+      <!-- =====================================================
+           4. BENTO GRID — irmã da .cta, logo abaixo dela.
+           Escopo próprio: .bento-section / .bento-grid / .bento-card
+           ===================================================== -->
+      <div class="bento-section">
+        <!-- Introdução da Bento Grid -->
+        <section class="bento-intro" id="diferenciais">
+          <div class="intro-label">
+            <span class="status-dot"></span>
+            CONHEÇA A ARINO IMÓVEIS
+          </div>
+
+          <h1>
+            Mais do que imóveis.
+            <span>Novas possibilidades.</span>
+          </h1>
+
+          <p>
+            Conheça nosso jeito de trabalhar, nossos diferenciais e o
+            compromisso que temos em tornar cada etapa da sua jornada
+            imobiliária mais simples e segura.
+          </p>
+        </section>
+
+        <!-- Bento Grid -->
+        <section class="bento-grid">
+          <!-- Imóvel em destaque -->
+          <article class="bento-card featured-card">
+            <div class="featured-image">
+              <img src="pic1/Group 5.png" alt="Imóvel em destaque" />
+
+              <span class="image-tag">DESTAQUE</span>
+
+              <button
+                class="favorite-button"
+                type="button"
+                aria-label="Adicionar aos favoritos"
+              >
+                ♡
+              </button>
+            </div>
+
+            <div class="featured-content">
+              <div>
+                <span class="card-eyebrow">OPORTUNIDADE</span>
+
+                <h2>Encontre seu próximo endereço</h2>
+
+                <p>
+                  Imóveis selecionados para diferentes momentos da sua vida.
+                </p>
+              </div>
+
+              <div class="featured-bottom">
+                <div class="property-details">
+                  <span>Imóveis selecionados</span>
+                  <span>Atendimento personalizado</span>
+                </div>
+
+                <a href="imoveis.html" class="arrow-button" aria-label="Ver imóveis">
+                  ↗
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Atendimento -->
+          <article class="bento-card service-card">
+            <div class="card-icon">⌂</div>
+
+            <span class="card-eyebrow">NOSSO ATENDIMENTO</span>
+
+            <h2>Cada pessoa merece uma busca especial.</h2>
+
+            <p>
+              Entendemos suas necessidades para encontrar opções que realmente
+              façam sentido para você.
+            </p>
+
+            <div class="service-footer">
+              <span>PROXIMIDADE EM CADA ETAPA</span>
+              <span class="gold-arrow">↗</span>
+            </div>
+          </article>
+
+          <!-- Card dourado -->
+          <article class="bento-card gold-card">
+            <span class="gold-decoration">ARINO</span>
+
+            <span class="card-eyebrow">SEU NOVO COMEÇO</span>
+
+            <h2>Seu próximo capítulo começa com uma escolha.</h2>
+
+            <p>
+              Estamos aqui para ajudar você a encontrar o lugar certo para
+              viver seus planos.
+            </p>
+
+            <a href="imoveis.html" class="gold-button">
+              Explorar imóveis
+              <span>↗</span>
+            </a>
+          </article>
+
+          <!-- Valores -->
+          <article class="bento-card values-card">
+            <span class="card-eyebrow">O QUE NOS MOVE</span>
+
+            <h2>Princípios que orientam nosso trabalho.</h2>
+
+            <div class="value-list">
+              <div class="value-item">
+                <span class="value-number">01</span>
+                <div>
+                  <h3>Compromisso</h3>
+                  <p>Levamos cada negociação a sério.</p>
+                </div>
+              </div>
+
+              <div class="value-item">
+                <span class="value-number">02</span>
+                <div>
+                  <h3>Transparência</h3>
+                  <p>Conduzimos cada etapa com clareza.</p>
+                </div>
+              </div>
+
+              <div class="value-item">
+                <span class="value-number">03</span>
+                <div>
+                  <h3>Dedicação</h3>
+                  <p>Buscamos soluções para cada cliente.</p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Experiência -->
+          <article class="bento-card experience-card">
+            <div class="experience-image">
+              <img
+                src="pic1/asset.jpg"
+                alt="Atendimento da Arino Imóveis"
+              />
+            </div>
+
+            <div class="experience-content">
+              <span class="card-eyebrow">NOSSA ESSÊNCIA</span>
+
+              <h2>Atendimento que valoriza pessoas.</h2>
+
+              <p>
+                Mais do que apresentar imóveis, queremos compreender histórias
+                e ajudar a construir novos caminhos.
+              </p>
+            </div>
+          </article>
+
+          <!-- Localização -->
+          <article class="bento-card location-card">
+            <div class="location-content">
+              <span class="card-eyebrow">ONDE ESTAMOS</span>
+
+              <h2>Perto de você e dos seus planos.</h2>
+
+              <p>
+                Conte com nossa equipe para encontrar oportunidades e conhecer
+                novas possibilidades.
+              </p>
+
+              <a href="contato.html" class="text-link">
+                Entre em contato
+                <span>↗</span>
+              </a>
+            </div>
+
+            <div class="map-visual">
+              <div class="map-lines"></div>
+              <div class="map-pin">⌖</div>
+              <span class="map-label">ARINO IMÓVEIS</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- CTA final da Bento (id="contato" é o destino do link "Contato" do menu) -->
+        <section class="contact-card" id="contato">
+          <div class="contact-copy">
+            <span class="card-eyebrow">SEU PRÓXIMO ENDEREÇO</span>
+
+            <h2>
+              O lugar ideal para começar
+              <span>uma nova história.</span>
+            </h2>
+
+            <p>
+              Conte com um atendimento próximo e personalizado para encontrar
+              um imóvel que combine com seus planos, suas necessidades e seu
+              estilo de vida.
+            </p>
+          </div>
+
+          <a
+            href="https://wa.me/5561996973773?text=Olá,%20vi%20o%20site%20da%20Arino%20Imóveis%20e%20gostaria%20de%20mais%20informações."
+            class="contact-button"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Fale com um corretor
+            <span>↗</span>
+          </a>
+        </section>
+      </div>
     </main>
+    
+    <div class="spacer"></div>
+    <footer class="ft">
+      <div class="ft__glow" aria-hidden="true"></div>
+
+      <div class="ft__wrap">
+        <section class="ft__cta">
+          <div>
+            <h2>Vamos encontrar o seu próximo endereço?</h2>
+            <p>
+              Conte o que você procura e um corretor da Arino Imóveis ajuda a
+              chegar nas melhores opções, com clareza em cada etapa.
+            </p>
+          </div>
+          <div class="ft__actions">
+            <a class="ft__btn" href="https://wa.me/5561996973773?text=Olá,%20vi%20o%20site%20da%20Arino%20Imóveis%20e%20gostaria%20de%20mais%20informações." target="_blank" rel="noopener noreferrer">Falar no WhatsApp <span aria-hidden="true">↗</span></a>
+            <a class="ft__btn ft__btn--ghost" href="imoveis.html">Ver imóveis</a>
+          </div>
+        </section>
+
+        <div class="ft__grid">
+          <div class="ft__brand">
+            <a class="ft__logo" href="index.html" aria-label="Arino Imóveis, início">
+              <img src="pic1/Black & White (1).png" alt="" />
+              <span>Arino Imóveis</span>
+            </a>
+            <p>Transformando sonhos em novos endereços, com atendimento próximo, personalizado e transparente.</p>
+          </div>
+
+          <nav aria-label="Navegação">
+            <h3 class="ft__title">Navegue</h3>
+            <ul class="ft__list">
+              <li><a href="index.html">Home</a></li>
+              <li><a href="imoveis.html">Comprar</a></li>
+              <li><a href="index.html">Como funciona</a></li>
+              <li><a href="sobre-nos.html">Sobre</a></li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Sua conta">
+            <h3 class="ft__title">Sua conta</h3>
+            <ul class="ft__list">
+              <li><a href="login.html">Entrar</a></li>
+              <li><a href="cadastro.html">Cadastrar</a></li>
+            </ul>
+          </nav>
+
+          <div class="ft__contact">
+            <h3 class="ft__title">Fale com a gente</h3>
+            <a class="ft__phone" href="tel:+5561996973773">(61) 99697-3773</a>
+            <p>Atendimento direto pelo WhatsApp, sem burocracia.</p>
+          </div>
+        </div>
+
+        <div class="ft__bar">
+          <p>© <span id="current-year">2026</span> Arino Imóveis. Todos os direitos reservados.</p>
+          <a class="ft__top" href="#">Voltar ao topo ↑</a>
+        </div>
+      </div>
+
+      <p class="ft__word" data-text="Arino" aria-hidden="true">Arino</p>
+      <div class="ft__fade" aria-hidden="true"></div>
+    </footer>
+    <script>
+      var y = document.getElementById("current-year");
+      if (y) y.textContent = new Date().getFullYear();
+    </script>
+    <script>
+      (function () {
+        var ft = document.querySelector(".ft");
+        if (!ft) return;
+        if (!("IntersectionObserver" in window)) { ft.classList.add("is-in"); return; }
+        new IntersectionObserver(function (e, o) {
+          if (e[0].isIntersecting) { ft.classList.add("is-in"); o.disconnect(); }
+        }, { threshold: 0.25 }).observe(ft);
+      })();
+    </script>
 
     <script src="js/home.js"></script>
+    <script src="js/sobre.js"></script>
   </body>
 </html>

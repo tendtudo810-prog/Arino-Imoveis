@@ -1,5 +1,5 @@
 /* =========================================================
-   1. Reset, tokens, base
+   1. Reset, tokens e base (uma única definição de cada)
    ========================================================= */
 *,
 *::before,
@@ -10,34 +10,49 @@
 }
 
 :root {
+  /* tokens do header / botões */
   --ink: #191919;
   --paper: #ffffff;
   --paper-2: #f6f5f3;
   --line: #e5e7eb;
-  --muted: #6b6b6b;
   --muted-on-dark: rgba(255, 255, 255, 0.62);
 
   --serif: "P22 Mackinac W01 Book", Georgia, serif;
   --sans: "Inter", sans-serif;
+  --body-font: "Manrope", "Inter", sans-serif;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --radius: 16px;
-  --wrap: 1200px;
+
+  /* tokens da página (fundo escuro + dourado) */
+  --background: #00030c;
+  --surface: #090d18;
+  --surface-light: #101624;
+  --gold: #ffc300;
+  --gold-dark: #d6a600;
+  --white: #f5f5f2;
+  --muted: #9299a8;
+  --border: rgba(255, 255, 255, 0.08);
+
+  /* larguras */
+  --content-w: 1200px;
+  --section-gap: clamp(76px, 9vw, 124px);
 }
 
 html {
-  background: var(--ink);
+  background: var(--background);
   overflow-y: scroll;
   scroll-behavior: smooth;
 }
 
 body {
-  background: var(--ink);
-  color: var(--ink);
-  font-family: var(--sans);
+  min-width: 320px;
+  background: var(--background);
+  color: var(--white);
+  font-family: var(--body-font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: clip;
+  overflow-x: hidden;
 }
 
 a {
@@ -63,17 +78,12 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--paper);
   outline-offset: 3px;
 }
 
-.section-dark :focus-visible,
-.hero :focus-visible {
-  outline-color: var(--paper);
-}
-
 /* =========================================================
-   2. Buttons & shared text
+   2. Botões
    ========================================================= */
 .btn {
   display: inline-flex;
@@ -86,18 +96,14 @@ button {
   font-weight: 500;
   border-radius: 8px;
   padding: 10px 20px;
-  transition: transform 0.3s var(--ease-out), background-color 0.2s;
+  transition:
+    transform 0.3s var(--ease-out),
+    background-color 0.2s;
 }
 
 .btn:hover {
   background: #000;
   transform: scale(1.03);
-}
-
-.btn-lg {
-  padding: 16px 32px;
-  font-size: 16px;
-  border-radius: 999px;
 }
 
 .btn-ghost {
@@ -108,84 +114,27 @@ button {
   font-size: 15px;
   color: var(--paper);
   border-bottom: 1px solid rgba(255, 255, 255, 0.35);
-  transition: border-color 0.2s, color 0.2s;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .btn-ghost:hover {
   border-color: var(--paper);
 }
 
-.eyebrow {
-  font-size: 11px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  color: var(--muted);
+.btn-outline {
+  background: transparent;
+  color: var(--paper);
+  border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
-.section-dark .eyebrow {
-  color: var(--muted-on-dark);
-}
-
-.display {
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: clamp(32px, 4.4vw, 56px);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  margin-top: 14px;
-  max-width: 18ch;
+.btn-outline:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 /* =========================================================
-   3. Hero: video background
-   ========================================================= */
-.hero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  overflow: hidden;
-  min-height: 100vh;
-  min-height: 100dvh;
-  background: var(--ink);
-}
-
-.bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  transform: scale(1.15);
-  transform-origin: top center;
-  background: var(--ink);
-}
-
-.bg video,
-.bg canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-  display: block;
-}
-
-.bg canvas {
-  display: none;
-}
-
-.bg.ready video {
-  display: none;
-}
-
-.bg.ready canvas {
-  display: block;
-}
-
-/* =========================================================
-   4. Navbar (fixed, z-50) and mobile menu
+   3. Navbar (fixa) e menu mobile
    ========================================================= */
 .nav {
   position: fixed;
@@ -199,24 +148,32 @@ button {
   padding: 16px 24px;
   color: var(--paper);
   background-color: rgba(25, 25, 25, 0);
-  transition: top 0.5s var(--ease-out), padding 0.5s var(--ease-out),
-    background-color 0.5s, box-shadow 0.5s, backdrop-filter 0.5s;
+  transition:
+    top 0.5s var(--ease-out),
+    padding 0.5s var(--ease-out),
+    background-color 0.5s,
+    box-shadow 0.5s,
+    backdrop-filter 0.5s;
 }
 
-.logo {
+.nav .logo {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.logo > .svg {
+.nav .logo > .svg {
   width: 40px;
   height: 40px;
   fill: currentColor;
   display: block;
+  transition:
+    width 0.5s var(--ease-out),
+    height 0.5s var(--ease-out);
 }
 
-.logo span {
+.nav .logo span {
+  color: white;
   font-weight: 600;
   font-size: 16px;
   letter-spacing: -0.025em;
@@ -260,27 +217,19 @@ button {
   align-self: auto;
 }
 
-.btn-outline {
-  background: transparent;
-  color: var(--paper);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-}
-
-.btn-outline:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-/* after the hero: the navbar becomes a dark bar */
+/* depois do hero: a navbar vira uma barra escura */
 .nav.is-scrolled {
   top: 0;
   padding: 10px 24px;
   background-color: rgba(25, 25, 25, 0.98);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px -12px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 32px -12px rgba(0, 0, 0, 0.4);
 }
 
-.nav.is-scrolled .logo .svg {
+.nav.is-scrolled .logo > .svg {
   width: 44px;
   height: 44px;
 }
@@ -292,10 +241,6 @@ button {
 
 .nav.is-scrolled .nav-cta:hover {
   background: var(--paper-2);
-}
-
-.logo .svg {
-  transition: width 0.5s var(--ease-out), height 0.5s var(--ease-out);
 }
 
 .menu-btn {
@@ -321,7 +266,9 @@ button {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform 0.3s var(--ease-out), opacity 0.3s;
+  transition:
+    transform 0.3s var(--ease-out),
+    opacity 0.3s;
 }
 
 .menu-btn .i-x {
@@ -349,7 +296,9 @@ button {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.5s var(--ease-out), visibility 0.5s;
+  transition:
+    opacity 0.5s var(--ease-out),
+    visibility 0.5s;
 }
 
 .mnav.is-open {
@@ -368,7 +317,9 @@ button {
   overflow-y: auto;
   transform: translateY(24px);
   opacity: 0;
-  transition: transform 0.5s var(--ease-out) 0.1s, opacity 0.5s var(--ease-out) 0.1s;
+  transition:
+    transform 0.5s var(--ease-out) 0.1s,
+    opacity 0.5s var(--ease-out) 0.1s;
 }
 
 .mnav.is-open .mnav-inner {
@@ -398,65 +349,79 @@ button {
   font-size: 16px;
 }
 
-/* while the mobile menu is open, hero content goes away */
-.menu-open .copy,
-.menu-open .panel-wrap {
-  visibility: hidden;
-}
-
 @media (min-width: 640px) {
-    .nav {
-        padding: 20px 40px;
-        position: absolute;
-    }
+  .nav {
+    padding: 20px 40px;
+    position: absolute;
+  }
 
-    .nav.is-scrolled {
-        padding: 10px 40px;
-    }
+  .nav.is-scrolled {
+    padding: 10px 40px;
+  }
 }
 
 @media (min-width: 768px) {
-    .nav {
-        padding: 20px 56px;
-    }
+  .nav {
+    padding: 20px 56px;
+  }
 
-    .nav.is-scrolled {
-        padding: 10px 56px;
-    }
+  .nav.is-scrolled {
+    padding: 10px 56px;
+  }
 
-    .links {
-        display: flex;
-    }
+  .links {
+    display: flex;
+  }
 
-    .menu-btn,
-    .mnav {
-        display: none;
-    }
+  .menu-btn,
+  .mnav {
+    display: none;
+  }
 }
 
 @media (min-width: 1024px) {
-    .nav-cta {
-        display: inline-flex;
-    }
+  .nav-cta {
+    display: inline-flex;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        scroll-behavior: auto !important;
-        transition-duration: 0.01ms !important;
-    }
+/* =========================================================
+   4. HERO
+   .container-bg é o ÚNICO ancestral posicionado do hero:
+   label e texto são posicionados dentro dele.
+   ========================================================= */
+.container-bg {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(620px, 100svh, 900px);
+  min-height: 620px;
+  overflow: hidden;
+  background: var(--background);
 }
 
 .container-bg video {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  z-index: -1;
   width: 100%;
-    -webkit-mask-image: linear-gradient(to top, transparent, #10182863 60%, #101828 40%, transparent);
-    mask-image: linear-gradient(to top, transparent, #101828 40%, #101828 60%, transparent);
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 12%,
+    #000 84%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 12%,
+    #000 84%,
+    transparent 100%
+  );
 }
 
 .sobre-txt {
@@ -464,77 +429,78 @@ button {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  color: white;
+  z-index: 1;
+  width: min(900px, calc(100% - 40px));
   display: flex;
   flex-direction: column;
   gap: 10px;
   text-align: center;
+  color: white;
 }
 
 .sobre-txt h1 {
-  font-size: 60px;
-  font-family: "P22 Mackinac W01 Book", Georgia, serif;
+  max-width: 16ch;
+  margin-inline: auto;
+  font-family: var(--serif);
   font-weight: 400;
+  font-size: clamp(38px, 5.4vw, 68px);
+  line-height: 1.08;
 }
 
 .sobre-txt p {
+  max-width: 650px;
+  margin-inline: auto;
+  font-family: var(--serif);
   font-size: 16px;
-  font-family: "P22 Mackinac W01 Book", Georgia, serif;
   font-weight: 500;
+  line-height: 1.7;
   color: #e4e4e4;
 }
 
 .label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  font-size: 12px;
-  width: 17%;
-
   position: absolute;
   top: 30%;
   left: 50%;
   transform: translate(-50%, -50%);
-
-  color: white;
-  font-family: "P22 Mackinac W01 Book", Georgia, serif;
-  background-color: black;
-  font-weight: 600;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  width: max-content;
+  max-width: calc(100% - 32px);
   padding: 10px;
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: white;
+  background-color: black;
   border: 1px solid #3a3a3a;
   border-radius: 50px;
 }
 
 .label svg {
   width: 30px;
-  background-color: rgba(211, 170, 20, 1.00);
   padding: 5px;
+  background-color: rgba(211, 170, 20, 1);
   border-radius: 50px;
 }
 
-.caixas {
-  position: absolute;
-  top: 210%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(1200px, calc(100% - 48px));
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 20px;
-}
-
+/* =========================================================
+   5. Cards "forma de trabalhar" (.caixas)
+   Seção em fluxo normal, sem top/transform artificiais.
+   ========================================================= */
 .cards-info {
-  position: absolute;
-  top: 150%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: white;
-  text-align: center;
-  font-family: "P22 Mackinac W01 Book", Georgia, serif;
+  width: min(var(--content-w), calc(100% - 64px));
+  margin: clamp(72px, 8vw, 112px) auto 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 10px;
+  text-align: center;
+  color: white;
+  font-family: var(--serif);
 }
 
 .cards-info h1 {
@@ -545,210 +511,1540 @@ button {
   font-size: 11px;
 }
 
-.card {
-  position: relative;
-  width: auto;
-  height: 500px;
-  color: #000;
-  background-image: url('../pic1/card\ \(1\).jpg');
-  background-image: linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)), url('../pic1/card\ \(1\).jpg');
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center;
-  align-items: center;
-  text-align: left;
-  font-family: "P22 Mackinac W01 Book", Georgia, serif;
+.caixas {
+  width: min(var(--content-w), calc(100% - 64px));
+  margin: 30px auto 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
 
+.caixas .card,
+.caixas .card1,
+.caixas .card2,
+.caixas .card3 {
+  position: relative;
+  min-width: 0;
+  height: clamp(300px, 33vw, 420px);
+  z-index: 1;
+  color: white;
+  font-family: var(--serif);
+  font-size: 12px;
+  text-align: left;
   border: 1px solid #525252cb;
   border-radius: 10px;
-  z-index: 1;
-  color: white;
-  font-size: 12px;
-}
-
-.card1 {
-  position: relative;
-  width: auto;
-  height: 500px;
-  color: #000;
-  background-image: url('../pic1/card\ \(2\).jpg');
-  background-image: linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)), url('../pic1/card\ \(2\).jpg');
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center;
-  align-items: center;
-  font-family: "P22 Mackinac W01 Book", Georgia, serif;
-  text-align: left;
+}
 
-  border: 1px solid #525252cb;
-  border-radius: 10px;
-  z-index: 1;
-  color: white;
+.caixas .card {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)),
+    url("../pic1/card\ \(1\).jpg");
+}
+
+.caixas .card1 {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)),
+    url("../pic1/card\ \(2\).jpg");
+}
+
+.caixas .card2 {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)),
+    url("../pic1/card\ \(3\).jpg");
+}
+
+.caixas .card3 {
+  border-color: #52525298;
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)),
+    url("../pic1/card\ \(4\).jpg");
+}
+
+.caixas .card-txt {
+  position: absolute;
+  top: 80%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.caixas .card-txt p {
   font-size: 12px;
 }
 
-.card2 {
+/* =========================================================
+   6. CTA (seção própria, altura própria, fechada no HTML)
+   ========================================================= */
+.cta {
   position: relative;
-  width: auto;
-  height: 500px;
-  color: #000;
-  background-image: url('../pic1/card\ \(3\).jpg');
-  background-image: linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)), url('../pic1/card\ \(3\).jpg');
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center;
+  isolation: isolate;
+  display: flex;
   align-items: center;
-  text-align: left;
-  font-family: "P22 Mackinac W01 Book", Georgia, serif;
-
-  border: 1px solid #525252cb;
-  border-radius: 10px;
-  z-index: 1;
-  color: white;
-  font-size: 12px;
+  width: 100%;
+  min-height: clamp(440px, 52vw, 640px);
+  margin: var(--section-gap) 0 0;
+  overflow: hidden;
+  background: #070b14;
 }
 
-.card3 {
-  position: relative;
-  width: auto;
-  height: 500px;
-  color: #000;
-  background-image: url('../pic1/card\ \(4\).jpg');
-  background-image: linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)), url('../pic1/card\ \(4\).jpg');
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center;
-  align-items: center;
-  text-align: left;
-  font-family: "P22 Mackinac W01 Book", Georgia, serif; 
-
-  border: 1px solid #52525298;
-  border-radius: 10px;
-  z-index: 1;
-  color: white;
-  font-size: 12px;
-}
-
-.card p {
-  font-size: 12px;
-}
-
-.card-txt {
+.cta::before {
+  content: "";
   position: absolute;
-  top: 80%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 90%;
-
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.card1 p {
-  font-size: 12px;
-}
-
-.card-txt {
-  position: absolute;
-  top: 80%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 90%;
-
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.card2 p {
-  font-size: 12px;
-}
-
-.card-txt {
-  position: absolute;
-  top: 80%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 90%;
-
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.card3 p {
-  font-size: 12px;
-}
-
-.card-txt {
-  position: absolute;
-  top: 80%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 90%;
-
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 3, 12, 0.96) 0%,
+      rgba(0, 3, 12, 0.82) 40%,
+      rgba(0, 3, 12, 0.28) 100%
+    ),
+    linear-gradient(0deg, rgba(0, 3, 12, 0.38), transparent 60%);
 }
 
 .cta video {
   position: absolute;
-  top: 350%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  z-index: -1;
   width: 100%;
-  -webkit-mask-image: linear-gradient(to top, transparent, #10182863 60%, #101828 40%, transparent);
-    mask-image: linear-gradient(to top, transparent, #101828 40%, #101828 60%, transparent);
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
 .cta-txt {
-  position: absolute;
-  top: 340%;
-  left: 37%;
-  transform: translate(-50%, -50%);
-  color: #e4e4e4;
+  position: relative;
+  left: -14%;
+  z-index: 1;
+  width: min(var(--content-w), calc(100% - 64px));
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(64px, 8vw, 104px) 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  color: var(--white);
 }
 
 .cta-txt label {
+  display: inline-block;
+  margin-bottom: 8px;
   font-size: 12px;
-  color: goldenrod;
-}
-
-.cta-txt p {
-  font-size: 13px;
-  width: 60%;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
 }
 
 .cta-txt h2 {
-  font-family: "P22 Mackinac W01 Book", Georgia, serif; 
-  font-size: 30px;
+  max-width: 17ch;
+  font-family: var(--serif);
+  font-size: clamp(30px, 4.2vw, 52px);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.cta-txt p {
+  width: min(100%, 560px);
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: rgba(245, 245, 242, 0.78);
 }
 
 .f1 {
-  color: white;
   display: flex;
-  gap: 20px;
-  margin-top: 3vh;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 14px;
+  margin-top: 28px;
   font-size: 14px;
+  color: white;
 }
 
 .btn-cta {
-  background-color: goldenrod;
-  color: #000;
   padding: 20px;
-  border-radius: 40px;
+  color: #000;
+  background-color: goldenrod;
+  border-radius: 10px;
+  transition: 0.6s;
 }
 
-.btn-cta1  {
+.btn-cta:hover {
+  color: white;
   background-color: black;
-  color: goldenrod;
-  border: 1.5px solid goldenrod;
+  border: 1px solid #e4e4e4;
+}
+
+.btn-cta1 {
   padding: 20px;
-  border-radius: 40px;
+  color: white;
+  background-color: black;
+  border: 1px solid white;
+  border-radius: 10px;
+  transition: 0.6s;
+}
+
+.btn-cta1:hover {
+  color: #000;
+  background-color: goldenrod;
+  border: 1px solid goldenrod;
+}
+
+/* =========================================================
+   7. BENTO — wrapper próprio (substitui o antigo ".container")
+   É irmão da .cta no fluxo da página: nada de position
+   absolute, top ou transform para colocá-lo no lugar.
+   ========================================================= */
+.bento-section {
+  position: relative;
+  width: min(var(--content-w), calc(100% - 64px));
+  margin: var(--section-gap) auto 0;
+}
+
+/* ---------- introdução ---------- */
+.bento-section .bento-intro {
+  padding: 0 0 55px;
+}
+
+.bento-section .intro-label,
+.bento-section .card-eyebrow {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--gold);
+}
+
+.bento-section .intro-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+
+.bento-section .status-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--gold);
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(255, 195, 0, 0.6);
+}
+
+.bento-section .bento-intro h1 {
+  font-family: var(--body-font);
+  font-size: clamp(42px, 6vw, 76px);
+  font-weight: 700;
+  letter-spacing: -5px;
+  line-height: 1.08;
+}
+
+.bento-section .bento-intro h1 span {
+  color: var(--gold);
+}
+
+.bento-section .bento-intro > p {
+  max-width: 510px;
+  margin-top: 24px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--muted);
+}
+
+/* ---------- grid ---------- */
+.bento-grid {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    "featured featured service gold"
+    "featured featured values values"
+    "experience experience location location";
+  grid-template-rows: minmax(250px, auto) minmax(250px, auto) minmax(
+      240px,
+      auto
+    );
+  grid-auto-flow: row;
+  gap: 16px;
+  align-items: stretch;
+  font-family: var(--body-font);
+}
+
+.bento-grid .bento-card {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--white);
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition:
+    transform 0.4s ease,
+    border-color 0.4s ease,
+    background 0.4s ease;
+}
+
+.bento-grid .bento-card:hover {
+  border-color: rgba(255, 195, 0, 0.35);
+  transform: translateY(-3px);
+}
+
+.bento-grid .bento-card p {
+  overflow-wrap: anywhere;
+}
+
+.bento-grid .bento-card h2 {
+  overflow-wrap: anywhere;
+}
+
+.bento-grid .featured-card {
+  grid-area: featured;
+}
+.bento-grid .service-card {
+  grid-area: service;
+}
+.bento-grid .gold-card {
+  grid-area: gold;
+}
+.bento-grid .values-card {
+  grid-area: values;
+}
+.bento-grid .experience-card {
+  grid-area: experience;
+}
+.bento-grid .location-card {
+  grid-area: location;
+}
+
+/* ---------- destaque ---------- */
+.bento-grid .featured-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.bento-grid .featured-image {
+  position: relative;
+  height: 58%;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--surface-light), var(--surface));
+}
+
+.bento-grid .featured-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 45%, rgba(0, 3, 12, 0.7));
+  pointer-events: none;
+}
+
+.bento-grid .featured-image img,
+.bento-grid .experience-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s ease;
+}
+
+.bento-grid .featured-card:hover .featured-image img,
+.bento-grid .experience-card:hover .experience-image img {
+  transform: scale(1.05);
+}
+
+.bento-grid .image-tag {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  left: 18px;
+  padding: 9px 12px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  background: rgba(0, 3, 12, 0.75);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 5px;
+}
+
+.bento-grid .favorite-button {
+  position: absolute;
+  z-index: 3;
+  top: 15px;
+  right: 15px;
+  width: 36px;
+  height: 36px;
+  color: white;
+  font-size: 22px;
+  background: rgba(0, 3, 12, 0.65);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.bento-grid .favorite-button.active {
+  color: #000;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.bento-grid .featured-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 22px;
+}
+
+.bento-grid .featured-content h2 {
+  margin: 7px 0;
+  font-size: 21px;
+  letter-spacing: -0.8px;
+}
+
+.bento-grid .featured-content p {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.bento-grid .featured-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.bento-grid .property-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.bento-grid .property-details span {
+  font-size: 9px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.bento-grid .arrow-button {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  font-size: 17px;
+  color: #000;
+  background: var(--gold);
+  border-radius: 50%;
+  transition: 0.3s ease;
+}
+
+.bento-grid .arrow-button:hover {
+  transform: rotate(45deg);
+}
+
+/* ---------- atendimento ---------- */
+.bento-grid .service-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 23px;
+}
+
+.bento-grid .card-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 20px;
+  font-size: 20px;
+  color: var(--gold);
+  background: rgba(255, 195, 0, 0.08);
+  border: 1px solid rgba(255, 195, 0, 0.3);
+  border-radius: 10px;
+}
+
+.bento-grid .service-card h2 {
+  max-width: 230px;
+  margin: 12px 0;
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.8px;
+}
+
+.bento-grid .service-card > p {
+  font-size: 10px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.bento-grid .service-footer {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 8px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+
+.bento-grid .gold-arrow {
+  font-size: 16px;
+  color: var(--gold);
+}
+
+/* ---------- dourado ---------- */
+.bento-grid .gold-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 26px;
+  color: #090909;
+  background: var(--gold);
+  border: none;
+}
+
+.bento-grid .gold-card:hover {
+  background: #ffd13a;
+  border-color: transparent;
+}
+
+.bento-grid .gold-card .card-eyebrow {
+  color: rgba(0, 0, 0, 0.62);
+}
+
+.bento-grid .gold-card h2 {
+  position: relative;
+  z-index: 2;
+  max-width: 340px;
+  margin-top: 15px;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -1.3px;
+}
+
+.bento-grid .gold-card p {
+  position: relative;
+  z-index: 2;
+  max-width: 300px;
+  margin-top: 10px;
+  font-size: 10px;
+  line-height: 1.8;
+  color: rgba(0, 0, 0, 0.72);
+}
+
+.bento-grid .gold-decoration {
+  position: absolute;
+  right: -10px;
+  top: 15px;
+  font-size: 75px;
+  font-weight: 800;
+  letter-spacing: -8px;
+  color: rgba(0, 0, 0, 0.055);
+  pointer-events: none;
+}
+
+.bento-grid .gold-button {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  padding: 12px 16px;
+  font-size: 10px;
+  font-weight: 700;
+  color: white;
+  background: #090d18;
+  border-radius: 6px;
+  transition: 0.3s ease;
+}
+
+.bento-grid .gold-button span {
+  margin-left: 15px;
+  color: var(--gold);
+}
+
+.bento-grid .gold-button:hover {
+  background: #1b2232;
+  transform: translateY(-3px);
+}
+
+/* ---------- valores ---------- */
+.bento-grid .values-card {
+  padding: 24px;
+}
+
+.bento-grid .values-card h2 {
+  margin: 10px 0 18px;
+  font-size: 21px;
+  letter-spacing: -0.8px;
+}
+
+.bento-grid .value-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.bento-grid .value-item {
+  display: flex;
+  gap: 15px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.bento-grid .value-number {
+  padding-top: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.bento-grid .value-item h3 {
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.bento-grid .value-item p {
+  font-size: 9px;
+  color: var(--muted);
+}
+
+/* ---------- experiência ---------- */
+.bento-grid .experience-card {
+  display: flex;
+}
+
+.bento-grid .experience-image {
+  width: 45%;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--surface-light), var(--surface));
+}
+
+.bento-grid .experience-content {
+  flex: 1;
+  min-width: 0;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.bento-grid .experience-content h2 {
+  margin: 12px 0;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.8px;
+}
+
+.bento-grid .experience-content p {
+  font-size: 10px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+/* ---------- localização ---------- */
+.bento-grid .location-card {
+  display: flex;
+}
+
+.bento-grid .location-content {
+  width: 55%;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.bento-grid .location-content h2 {
+  margin: 12px 0;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.8px;
+}
+
+.bento-grid .location-content p {
+  font-size: 10px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.bento-grid .text-link {
+  margin-top: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.bento-grid .text-link span {
+  margin-left: 8px;
+}
+
+.bento-grid .map-visual {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at center, rgba(255, 195, 0, 0.12), transparent 50%),
+    var(--surface-light);
+}
+
+.bento-grid .map-lines {
+  position: absolute;
+  inset: -30px;
+  opacity: 0.4;
+  background-image:
+    linear-gradient(
+      35deg,
+      transparent 46%,
+      #465064 47%,
+      #465064 48%,
+      transparent 49%
+    ),
+    linear-gradient(
+      125deg,
+      transparent 46%,
+      #465064 47%,
+      #465064 48%,
+      transparent 49%
+    );
+  background-size: 60px 60px;
+  transform: rotate(-10deg);
+}
+
+.bento-grid .map-pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  font-size: 25px;
+  color: #000;
+  background: var(--gold);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 10px rgba(255, 195, 0, 0.12),
+    0 0 35px rgba(255, 195, 0, 0.25);
+}
+
+.bento-grid .map-label {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  white-space: nowrap;
+  color: var(--gold);
+}
+
+/* ---------- CTA final (contato) ---------- */
+.bento-section .contact-card {
+  margin-top: 55px;
+  padding: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  background:
+    radial-gradient(
+      ellipse at 90% 50%,
+      rgba(255, 195, 0, 0.09),
+      transparent 45%
+    ),
+    var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.bento-section .contact-card h2 {
+  margin: 13px 0;
+  font-size: clamp(22px, 3vw, 32px);
+  letter-spacing: -1.5px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.bento-section .contact-card p {
+  max-width: 500px;
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.bento-section .contact-button {
+  flex-shrink: 0;
+  padding: 16px 20px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #000;
+  background: var(--gold);
+  border-radius: 7px;
+  transition: 0.3s ease;
+}
+
+.bento-section .contact-button span {
+  margin-left: 15px;
+}
+
+.bento-section .contact-button:hover {
+  background: #ffda55;
+  transform: translateY(-3px);
+}
+
+/* =========================================================
+   8. FOOTER (fora do <main>; não usa mais ".container")
+   ========================================================= */
+.footer {
+  position: relative;
+  width: min(var(--content-w), calc(100% - 64px));
+  min-height: 100px;
+  margin: 45px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.footer p,
+.footer-location {
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.footer-location {
+  letter-spacing: 1px;
+}
+
+.footer-logo {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1.05;
+  color: var(--white);
+}
+
+.footer-logo span {
+  color: var(--gold);
+}
+
+.footer-logo small {
+  display: block;
+  margin-top: -3px;
+  font-size: 8px;
+  letter-spacing: 4px;
+  color: var(--muted);
+}
+
+/* =========================================================
+   9. Desktop (≥1051px): ajuste fino dos cards da Bento
+   ========================================================= */
+@media (min-width: 1051px) {
+  .bento-grid .service-card {
+    padding: 21px;
+  }
+  .bento-grid .service-card h2 {
+    font-size: clamp(16px, 1.45vw, 20px);
+  }
+
+  .bento-grid .gold-card {
+    padding: 21px;
+  }
+  .bento-grid .gold-card h2 {
+    font-size: clamp(18px, 1.8vw, 25px);
+  }
+  .bento-grid .gold-card p {
+    font-size: 9px;
+  }
+
+  .bento-grid .values-card {
+    padding: 21px;
+  }
+  .bento-grid .value-item {
+    padding: 9px 0;
+  }
+  .bento-grid .value-item p {
+    line-height: 1.5;
+  }
+}
+
+/* =========================================================
+   10. Tablet (≤1050px)
+   ========================================================= */
+@media (max-width: 1050px) {
+  .bento-section {
+    width: min(100% - 48px, 900px);
+  }
+
+  .bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "featured featured"
+      "service gold"
+      "values values"
+      "experience experience"
+      "location location";
+    grid-template-rows:
+      minmax(340px, auto)
+      minmax(270px, auto)
+      minmax(250px, auto)
+      minmax(250px, auto)
+      minmax(250px, auto);
+    gap: 14px;
+  }
+
+  .bento-section .contact-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* =========================================================
+   11. Telas médias (≤900px)
+   ========================================================= */
+@media (max-width: 900px) {
+  .caixas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cta {
+    min-height: 460px;
+  }
+
+  .cta-txt {
+    width: min(100% - 48px, 700px);
+  }
+}
+
+/* =========================================================
+   12. Mobile (≤640px)
+   ========================================================= */
+@media (max-width: 640px) {
+  .container-bg {
+    height: clamp(560px, 88svh, 720px);
+    min-height: 560px;
+  }
+
+  .sobre-txt {
+    top: 54%;
+    width: calc(100% - 36px);
+  }
+
+  .sobre-txt h1 {
+    font-size: clamp(36px, 10vw, 48px);
+    letter-spacing: -1.8px;
+  }
+
+  .sobre-txt p {
+    font-size: 14px;
+  }
+
+  .label {
+    top: 25%;
+    gap: 9px;
+    padding: 8px 12px;
+    font-size: 10px;
+  }
+
+  .label svg {
+    width: 25px;
+  }
+
+  .cards-info {
+    width: calc(100% - 32px);
+    margin-top: 64px;
+  }
+
+  .caixas {
+    width: calc(100% - 32px);
+    margin-top: 24px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .caixas .card,
+  .caixas .card1,
+  .caixas .card2,
+  .caixas .card3 {
+    height: 330px;
+  }
+
+  .cta {
+    min-height: 500px;
+    margin-top: 64px;
+  }
+
+  .cta-txt {
+    width: calc(100% - 40px);
+    padding: 58px 0;
+  }
+
+  .cta-txt h2 {
+    font-size: clamp(29px, 8vw, 40px);
+  }
+
+  .cta-txt p {
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .f1 {
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .btn-cta,
+  .btn-cta1 {
+    padding: 15px 17px;
+    font-size: 12px;
+  }
+
+  /* ---- Bento ---- */
+  .bento-section {
+    width: calc(100% - 32px);
+    margin-top: 64px;
+  }
+
+  .bento-section .bento-intro {
+    padding-bottom: 32px;
+  }
+
+  .bento-section .intro-label {
+    margin-bottom: 18px;
+    font-size: 8px;
+  }
+
+  .bento-section .bento-intro h1 {
+    font-size: clamp(38px, 10vw, 54px);
+    letter-spacing: -2.8px;
+    line-height: 1.04;
+  }
+
+  .bento-section .bento-intro > p {
+    margin-top: 18px;
+    font-size: 12px;
+    line-height: 1.75;
+  }
+
+  .bento-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "featured"
+      "service"
+      "gold"
+      "values"
+      "experience"
+      "location";
+    grid-template-rows: auto;
+    gap: 12px;
+  }
+
+  .bento-grid .featured-card {
+    min-height: 420px;
+  }
+
+  .bento-grid .featured-image {
+    height: 245px;
+    flex: 0 0 245px;
+  }
+
+  .bento-grid .featured-content {
+    min-height: 170px;
+    padding: 18px;
+    gap: 18px;
+  }
+
+  .bento-grid .featured-content h2 {
+    font-size: 19px;
+  }
+
+  .bento-grid .featured-content p {
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .bento-grid .property-details {
+    gap: 10px;
+  }
+
+  .bento-grid .service-card,
+  .bento-grid .gold-card {
+    min-height: 245px;
+    padding: 22px;
+  }
+
+  .bento-grid .service-card h2 {
+    font-size: 21px;
+  }
+
+  .bento-grid .service-card > p,
+  .bento-grid .gold-card p {
+    font-size: 11px;
+  }
+
+  .bento-grid .gold-card h2 {
+    max-width: 280px;
+    font-size: 25px;
+  }
+
+  .bento-grid .gold-decoration {
+    font-size: 62px;
+  }
+
+  .bento-grid .values-card {
+    min-height: 280px;
+    padding: 22px;
+  }
+
+  .bento-grid .values-card h2 {
+    font-size: 20px;
+  }
+
+  .bento-grid .value-item p {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .bento-grid .experience-card,
+  .bento-grid .location-card {
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .bento-grid .experience-image {
+    width: 100%;
+    height: 175px;
+    flex: 0 0 175px;
+  }
+
+  .bento-grid .experience-content,
+  .bento-grid .location-content {
+    width: 100%;
+    padding: 21px;
+  }
+
+  .bento-grid .experience-content h2,
+  .bento-grid .location-content h2 {
+    font-size: 19px;
+  }
+
+  .bento-grid .experience-content p,
+  .bento-grid .location-content p {
+    font-size: 11px;
+  }
+
+  .bento-grid .map-visual {
+    min-height: 170px;
+    flex: 0 0 170px;
+  }
+
+  .bento-section .contact-card {
+    margin-top: 30px;
+    padding: 27px 22px;
+    gap: 22px;
+  }
+
+  .bento-section .contact-card h2 {
+    font-size: 25px;
+    letter-spacing: -1px;
+  }
+
+  .bento-section .contact-button {
+    width: 100%;
+    padding: 16px;
+    text-align: center;
+  }
+
+  /* ---- Footer ---- */
+  .footer {
+    width: calc(100% - 32px);
+    min-height: 0;
+    margin-top: 32px;
+    padding: 24px 0;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* =========================================================
+   13. Telas muito pequenas (≤380px)
+   ========================================================= */
+@media (max-width: 380px) {
+  .bento-grid .featured-bottom {
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .bento-grid .property-details {
+    gap: 8px;
+  }
+
+  .bento-grid .property-details span {
+    font-size: 8px;
+  }
+}
+
+/* =========================================================
+   14. Movimento reduzido
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
+  .bento-grid .bento-card,
+  .bento-grid .bento-card:hover {
+    transform: none !important;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #00030c;
+}
+.spacer {
+  height: 60vh;
+}
+
+/* ===== Footer Arino — escopo .ft ===== */
+.ft {
+  --ft-bg: #00030c;
+  --ft-surface: #090d18;
+  --ft-gold: #ffc300;
+  --ft-text: #f5f5f2;
+  --ft-muted: #9299a8;
+  --ft-line: rgba(255, 255, 255, 0.08);
+  --ft-serif: "P22 Mackinac W01 Book", Georgia, serif;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: var(--section-gap, 96px);
+  background: linear-gradient(to bottom, var(--ft-bg), #050914 60%, #070b18);
+  border-top: 1px solid var(--ft-line);
+  color: var(--ft-text);
+  font-family: "Manrope", "Inter", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.ft a {
+  color: inherit;
+  text-decoration: none;
+}
+.ft ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ft h2,
+.ft h3,
+.ft p {
+  margin: 0;
+}
+
+.ft__glow {
+  position: absolute;
+  z-index: -1;
+  top: -220px;
+  left: 50%;
+  width: min(1100px, 120vw);
+  height: 520px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 195, 0, 0.14),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.ft__wrap {
+  width: min(1200px, calc(100% - 64px));
+  margin: 0 auto;
+  padding-top: clamp(56px, 7vw, 96px);
+}
+
+/* ---- CTA ---- */
+.ft__cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: clamp(28px, 4.5vw, 56px);
+  border: 1px solid transparent;
+  border-radius: 24px;
+  background:
+    linear-gradient(var(--ft-surface), var(--ft-surface)) padding-box,
+    linear-gradient(
+        135deg,
+        rgba(255, 195, 0, 0.65),
+        rgba(255, 255, 255, 0.06) 40%,
+        rgba(255, 195, 0, 0.25)
+      )
+      border-box;
+  box-shadow: 0 30px 80px -40px rgba(255, 195, 0, 0.25);
+}
+.ft__cta h2 {
+  max-width: 17ch;
+  font-family: var(--ft-serif);
+  font-weight: 400;
+  font-size: clamp(28px, 3.6vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.ft__cta p {
+  max-width: 46ch;
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--ft-muted);
+}
+.ft__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.ft__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 26px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #000;
+  background: var(--ft-gold);
+  border: 1px solid var(--ft-gold);
+  transition:
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.2s,
+    border-color 0.2s;
+}
+.ft__btn:hover {
+  transform: translateY(-2px);
+  background: #ffd54a;
+  border-color: #ffd54a;
+}
+.ft__btn--ghost {
+  color: var(--ft-text);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.ft__btn--ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* ---- Colunas ---- */
+.ft__grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1.3fr;
+  gap: 40px;
+  padding: clamp(48px, 6vw, 80px) 0 56px;
+}
+.ft__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.ft__logo img {
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+.ft__logo span {
+  font-family: var(--ft-serif);
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+.ft__brand p {
+  max-width: 34ch;
+  margin-top: 18px;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--ft-muted);
+}
+.ft__title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.45);
+}
+.ft__list {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+.ft__list a {
+  font-size: 15px;
+  font-weight: 500;
+  color: #e6e7ea;
+  background: linear-gradient(var(--ft-gold), var(--ft-gold)) 0 100% / 0 1px
+    no-repeat;
+  padding-bottom: 2px;
+  transition:
+    color 0.2s,
+    background-size 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ft__list a:hover {
+  color: var(--ft-gold);
+  background-size: 100% 1px;
+}
+.ft__phone {
+  display: inline-block;
+  margin-top: 18px;
+  font-family: var(--ft-serif);
+  font-size: clamp(24px, 2.4vw, 30px);
+  letter-spacing: -0.02em;
+  transition: color 0.2s;
+}
+.ft__phone:hover {
+  color: var(--ft-gold);
+}
+.ft__contact p {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ft-muted);
+}
+
+/* ---- Barra inferior ---- */
+.ft__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 22px 0;
+  border-top: 1px solid var(--ft-line);
+  font-size: 13px;
+  color: var(--ft-muted);
+}
+.ft__top {
+  transition: color 0.2s;
+}
+.ft__top:hover {
+  color: var(--ft-gold);
+}
+
+/* ---- Wordmark ---- */
+.ft__word {
+  position: relative;
+  margin: 8px 0 -0.13em;
+  text-align: center;
+  font-family: var(--ft-serif);
+  font-size: clamp(120px, 27vw, 420px);
+  line-height: 0.78;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 214, 102, 0.95) 0%,
+    rgba(255, 195, 0, 0.34) 40%,
+    rgba(255, 255, 255, 0.03) 88%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.ft__word::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      100deg,
+      transparent 35%,
+      rgba(255, 255, 255, 0.8) 50%,
+      transparent 65%
+    )
+    150% 0 / 250% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.ft.is-in .ft__word::after {
+  animation: ft-sheen 2.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s 1 forwards;
+}
+@keyframes ft-sheen {
+  to {
+    background-position: -50% 0;
+  }
+}
+.ft__fade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 22%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to top, #070b18, transparent);
+}
+
+@media (max-width: 900px) {
+  .ft__cta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ft__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ft__brand,
+  .ft__contact {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .ft__wrap {
+    width: calc(100% - 32px);
+  }
+  .ft__bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ft__actions {
+    width: 100%;
+  }
+  .ft__btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ft *,
+  .ft *::before,
+  .ft *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

@@ -312,15 +312,83 @@
       </section>
     </main>
 
-    <footer class="footer">
-      <div class="wrap footer-inner">
-        <span>© 2026 Arino Imóveis</span>
-        <nav aria-label="Rodapé">
-          <a href="#imoveis">Comprar</a><a href="#imoveis">Alugar</a
-          ><a href="#sobre">Sobre</a><a href="#contato">Contato</a>
-        </nav>
+    <div class="spacer"></div>
+    <footer class="ft">
+      <div class="ft__glow" aria-hidden="true"></div>
+
+      <div class="ft__wrap">
+        <section class="ft__cta">
+          <div>
+            <h2>Vamos encontrar o seu próximo endereço?</h2>
+            <p>
+              Conte o que você procura e um corretor da Arino Imóveis ajuda a
+              chegar nas melhores opções, com clareza em cada etapa.
+            </p>
+          </div>
+          <div class="ft__actions">
+            <a class="ft__btn" href="https://wa.me/5561996973773?text=Olá,%20vi%20o%20site%20da%20Arino%20Imóveis%20e%20gostaria%20de%20mais%20informações." target="_blank" rel="noopener noreferrer">Falar no WhatsApp <span aria-hidden="true">↗</span></a>
+            <a class="ft__btn ft__btn--ghost" href="imoveis.html">Ver imóveis</a>
+          </div>
+        </section>
+
+        <div class="ft__grid">
+          <div class="ft__brand">
+            <a class="ft__logo" href="index.html" aria-label="Arino Imóveis, início">
+              <img src="pic1/Black & White (1).png" alt="" />
+              <span>Arino Imóveis</span>
+            </a>
+            <p>Transformando sonhos em novos endereços, com atendimento próximo, personalizado e transparente.</p>
+          </div>
+
+          <nav aria-label="Navegação">
+            <h3 class="ft__title">Navegue</h3>
+            <ul class="ft__list">
+              <li><a href="index.html">Home</a></li>
+              <li><a href="imoveis.html">Comprar</a></li>
+              <li><a href="index.html">Como funciona</a></li>
+              <li><a href="sobre-nos.html">Sobre</a></li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Sua conta">
+            <h3 class="ft__title">Sua conta</h3>
+            <ul class="ft__list">
+              <li><a href="login.html">Entrar</a></li>
+              <li><a href="cadastro.html">Cadastrar</a></li>
+            </ul>
+          </nav>
+
+          <div class="ft__contact">
+            <h3 class="ft__title">Fale com a gente</h3>
+            <a class="ft__phone" href="tel:+5561996973773">(61) 99697-3773</a>
+            <p>Atendimento direto pelo WhatsApp, sem burocracia.</p>
+          </div>
+        </div>
+
+        <div class="ft__bar">
+          <p>© <span id="current-year">2026</span> Arino Imóveis. Todos os direitos reservados.</p>
+          <a class="ft__top" href="#">Voltar ao topo ↑</a>
+        </div>
       </div>
+
+      <p class="ft__word" data-text="Arino" aria-hidden="true">Arino</p>
+      <div class="ft__fade" aria-hidden="true"></div>
     </footer>
+    <script>
+      var y = document.getElementById("current-year");
+      if (y) y.textContent = new Date().getFullYear();
+    </script>
+    <script>
+      (function () {
+        var ft = document.querySelector(".ft");
+        if (!ft) return;
+        if (!("IntersectionObserver" in window)) { ft.classList.add("is-in"); return; }
+        new IntersectionObserver(function (e, o) {
+          if (e[0].isIntersecting) { ft.classList.add("is-in"); o.disconnect(); }
+        }, { threshold: 0.25 }).observe(ft);
+      })();
+    </script>
+
 
     <script src="js/config.js"></script>
     <script src="js/hero.js"></script>

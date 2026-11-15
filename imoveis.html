@@ -1,765 +1,889 @@
 <!doctype html>
 <html lang="pt-BR">
-
-<head>
+  <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kindly - Produtos</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Imóveis — Arino Imóveis</title>
     <link rel="stylesheet" href="css/imoveis.css" />
+    <link rel="stylesheet" href="css/header.css" />
     <link rel="shortcut icon" href="pics/White.png" type="image/x-icon" />
-</head>
+  </head>
 
-<body>
-    <header>
-        <div id="atmo" aria-hidden="true">
-            <i class="a"></i><i class="b"></i><i class="c"></i>
-        </div>
-        <div id="bar" aria-hidden="true"></div>
-        <div id="ring" aria-hidden="true"></div>
+  <body>
+    <header class="site-header" id="top">
+      <div id="atmo" aria-hidden="true">
+        <i class="a"></i><i class="b"></i><i class="c"></i>
+      </div>
+      <div id="bar" aria-hidden="true"></div>
+      <div id="ring" aria-hidden="true"></div>
 
-        <nav id="nav" aria-label="Navegação principal">
-            <div class="logo">
-                <img src="pic1/Black & White (1).png" alt="" class="picture" href="index.html" />
-                <a href="index.html">Arino Imóveis</a>
+      <div class="hd" id="hd">
+        <div class="hd-main">
+          <a class="hd-logo" href="index.html" aria-label="Arino Imóveis, início">
+            <img src="pic1/Black & White (1).png" alt="" width="34" height="34" />
+            <span>Arino Imóveis</span>
+          </a>
+
+          <nav class="hd-links" aria-label="Principal">
+            <a href="index.html">Início</a>
+            <a href="imoveis.html" aria-current="page">Comprar</a>
+            <a href="favoritos.html">Favoritos</a>
+            <a href="sobre-nos.html">Sobre</a>
+            <a href="#contato">Contato</a>
+          </nav>
+
+          <form class="hd-search" id="hd-search" role="search" action="#">
+            <div class="hd-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input
+                class="hd-search-input search-box"
+                id="hd-q"
+                type="search"
+                name="q"
+                placeholder="Busque por tipo, bairro ou cidade"
+                aria-label="Buscar imóveis"
+                autocomplete="off"
+                autocapitalize="none"
+                enterkeyhint="search"
+              />
+              <button class="hd-clear" type="button" aria-label="Limpar busca" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+              </button>
             </div>
-            <div class="box">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" class="photo">
-                    <!--!Font Awesome Free v7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.-->
-                    <path fill="rgb(255, 255, 255)"
-                        d="M480 272C480 317.9 465.1 360.3 440 394.7L566.6 521.4C579.1 533.9 579.1 554.2 566.6 566.7C554.1 579.2 533.8 579.2 521.3 566.7L394.7 440C360.3 465.1 317.9 480 272 480C157.1 480 64 386.9 64 272C64 157.1 157.1 64 272 64C386.9 64 480 157.1 480 272zM272 416C351.5 416 416 351.5 416 272C416 192.5 351.5 128 272 128C192.5 128 128 192.5 128 272C128 351.5 192.5 416 272 416z" />
-                </svg>
-                <input type="text" class="search-box" placeholder="Busque Aqui" />
-            </div>
-            <div class="mid" id="menu">
-                <a href="https://wa.me/5561996973773?text=Olá,%20vi%20o%20site%20da%20Arino%20Imóveis%20e%20gostaria%20de%20mais%20informações." aria-current="page">Contato</a>
-                <a href="produtos.html">Favoritos</a>
-            </div>
-            <div class="r">
-                <a class="demo" href="login.html">Login</a>
-                <a class="btn-w" href="cadastro.html">Cadastrar</a>
-            </div>
-            <button class="burger" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu">
-                <span></span><span></span><span></span>
+            <button class="hd-cancel" type="button">Cancelar</button>
+          </form>
+
+          <div class="hd-actions">
+            <button class="hd-icon hd-search-toggle" type="button" aria-label="Abrir busca" aria-expanded="false" aria-controls="hd-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </button>
+            <a class="hd-login" href="login.html">Login</a>
+            <a class="hd-signup" href="cadastro.html">Cadastrar</a>
+            <button class="hd-burger" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="hd-drawer">
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+        </div>
+
+        <nav class="hd-sub" aria-label="Nesta página">
+          <div class="hd-sub-in">
+            <span class="hd-sub-label">Nesta página</span>
+            <a href="#imoveis">Em alta</a>
+            <a href="#procurados">Mais procurados</a>
+            <a href="#localizados">Bem localizados</a>
+            <a href="#nobres">Mais nobres</a>
+            <a href="#disponiveis">Disponíveis</a>
+          </div>
         </nav>
+      </div>
+
+      <nav class="hd-drawer" id="hd-drawer" aria-label="Menu" inert>
+        <div class="hd-d-links">
+          <a href="index.html">Início</a>
+          <a href="imoveis.html" aria-current="page">Comprar</a>
+          <a href="favoritos.html">Favoritos</a>
+          <a href="sobre-nos.html">Sobre</a>
+          <a href="#contato">Contato</a>
+        </div>
+
+        <div>
+          <p class="hd-d-title">Nesta página</p>
+          <div class="hd-d-chips">
+            <a href="#imoveis">Em alta</a>
+            <a href="#procurados">Mais procurados</a>
+            <a href="#localizados">Bem localizados</a>
+            <a href="#nobres">Mais nobres</a>
+            <a href="#disponiveis">Disponíveis</a>
+          </div>
+        </div>
+
+        <div class="hd-d-auth">
+          <a class="hd-btn hd-btn--gold" href="https://wa.me/5561996973773?text=Olá,%20vi%20o%20site%20da%20Arino%20Imóveis%20e%20gostaria%20de%20mais%20informações." target="_blank" rel="noopener">Agendar visita</a>
+          <div class="row">
+            <a class="hd-btn" href="login.html">Entrar</a>
+            <a class="hd-btn" href="cadastro.html">Cadastrar</a>
+          </div>
+        </div>
+      </nav>
     </header>
 
     <main>
-        
-        <!--Card 1-->
+      <!-- Resultado vazio da busca do header -->
+      <div class="hd-empty" id="hd-empty" role="status" hidden>
+        <p>Nenhum imóvel encontrado para “<span id="hd-empty-q"></span>”.</p>
+        <button type="button">Limpar busca</button>
+      </div>
 
-        <section class="section section-light" id="imoveis" aria-labelledby="imoveis-titulo">
-            <div class="wrap">
-                <header class="section-head reveal">
-                    <p class="eyebrow">Destaques</p>
-                    <h2 id="imoveis-titulo" class="display">Imóveis Baratos em Alta.</h2>
-                </header>
+      <!--Card 1-->
 
-                <div class="chips reveal" role="group" aria-label="Filtrar imóveis">
-                    <button class="chip" type="button" data-filter="all" aria-pressed="true">Todos</button>
-                    <button class="chip" type="button" data-filter="comprar" aria-pressed="false">Comprar</button>
-                    <button class="chip" type="button" data-filter="alugar" aria-pressed="false">Alugar</button>
-                    <button class="chip" type="button" data-filter="lancamento"
-                        aria-pressed="false">Lançamentos</button>
+      <section class="section section-light" id="imoveis" aria-labelledby="imoveis-titulo">
+        <div class="wrap">
+          <header class="section-head reveal">
+            <p class="eyebrow">Destaques</p>
+            <h2 id="imoveis-titulo" class="display">Imóveis Baratos em Alta.</h2>
+          </header>
+
+          <div class="chips reveal" role="group" aria-label="Filtrar imóveis">
+            <button class="chip" type="button" data-filter="all" aria-pressed="true">Todos</button>
+            <button class="chip" type="button" data-filter="comprar" aria-pressed="false">Comprar</button>
+            <button class="chip" type="button" data-filter="alugar" aria-pressed="false">Alugar</button>
+            <button class="chip" type="button" data-filter="lancamento" aria-pressed="false">Lançamentos</button>
+          </div>
+
+          <div class="prop-grid">
+            <!-- PLACEHOLDER: os 6 imóveis abaixo são exemplos. Trocar por imóveis reais (foto, bairro, preço e características). -->
+            <div class="prop-item reveal" data-kind="comprar" style="--d: 0s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Comprar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Apartamento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
                 </div>
-
-                <div class="prop-grid">
-                    <!-- PLACEHOLDER: os 6 imóveis abaixo são exemplos. Trocar por imóveis reais (foto, bairro, preço e características). -->
-                    <div class="prop-item reveal" data-kind="comprar" style="--d:0s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Comprar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Apartamento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="alugar" style="--d:.08s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Alugar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Casa de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 0.000 / mês</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="lancamento" style="--d:.16s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Lançamento</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Empreendimento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">A partir de R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="comprar" style="--d:0s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Comprar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Apartamento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="alugar" style="--d:.08s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Alugar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Sala comercial de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 salas</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 0.000 / mês</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="lancamento" style="--d:.16s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Lançamento</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Casa em condomínio de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">A partir de R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                </div>
+              </article>
             </div>
-        </section>
-
-        <!--Card 2-->
-
-        <section class="section section-light" id="imoveis" aria-labelledby="imoveis-titulo">
-            <div class="wrap">
-                <header class="section-head reveal">
-                    <p class="eyebrow">Destaques</p>
-                    <h2 id="imoveis-titulo" class="display">Imóveis Mais Procurados.</h2>
-                </header>
-
-                <div class="chips reveal" role="group" aria-label="Filtrar imóveis">
-                    <button class="chip" type="button" data-filter="all" aria-pressed="true">Todos</button>
-                    <button class="chip" type="button" data-filter="comprar" aria-pressed="false">Comprar</button>
-                    <button class="chip" type="button" data-filter="alugar" aria-pressed="false">Alugar</button>
-                    <button class="chip" type="button" data-filter="lancamento"
-                        aria-pressed="false">Lançamentos</button>
+            <div class="prop-item reveal" data-kind="alugar" style="--d: 0.08s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Alugar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Casa de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 0.000 / mês</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
                 </div>
-
-                <div class="prop-grid">
-                    <!-- PLACEHOLDER: os 6 imóveis abaixo são exemplos. Trocar por imóveis reais (foto, bairro, preço e características). -->
-                    <div class="prop-item reveal" data-kind="comprar" style="--d:0s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Comprar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Apartamento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="alugar" style="--d:.08s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Alugar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Casa de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 0.000 / mês</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="lancamento" style="--d:.16s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Lançamento</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Empreendimento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">A partir de R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="comprar" style="--d:0s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Comprar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Apartamento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="alugar" style="--d:.08s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Alugar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Sala comercial de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 salas</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 0.000 / mês</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="lancamento" style="--d:.16s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Lançamento</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Casa em condomínio de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">A partir de R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                </div>
+              </article>
             </div>
-        </section>
-
-        <!--Card 3-->
-
-        <section class="section section-light" id="imoveis" aria-labelledby="imoveis-titulo">
-            <div class="wrap">
-                <header class="section-head reveal">
-                    <p class="eyebrow">Destaques</p>
-                    <h2 id="imoveis-titulo" class="display">Imóveis Bem Localizados.</h2>
-                </header>
-
-                <div class="chips reveal" role="group" aria-label="Filtrar imóveis">
-                    <button class="chip" type="button" data-filter="all" aria-pressed="true">Todos</button>
-                    <button class="chip" type="button" data-filter="comprar" aria-pressed="false">Comprar</button>
-                    <button class="chip" type="button" data-filter="alugar" aria-pressed="false">Alugar</button>
-                    <button class="chip" type="button" data-filter="lancamento"
-                        aria-pressed="false">Lançamentos</button>
+            <div class="prop-item reveal" data-kind="lancamento" style="--d: 0.16s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Lançamento</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Empreendimento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">A partir de R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
                 </div>
-
-                <div class="prop-grid">
-                    <!-- PLACEHOLDER: os 6 imóveis abaixo são exemplos. Trocar por imóveis reais (foto, bairro, preço e características). -->
-                    <div class="prop-item reveal" data-kind="comprar" style="--d:0s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Comprar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Apartamento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="alugar" style="--d:.08s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Alugar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Casa de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 0.000 / mês</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="lancamento" style="--d:.16s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Lançamento</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Empreendimento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">A partir de R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="comprar" style="--d:0s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Comprar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Apartamento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="alugar" style="--d:.08s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Alugar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Sala comercial de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 salas</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 0.000 / mês</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="lancamento" style="--d:.16s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Lançamento</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Casa em condomínio de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">A partir de R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                </div>
+              </article>
             </div>
-        </section>
-
-        <!--Card 4-->
-
-        <section class="section section-light" id="imoveis" aria-labelledby="imoveis-titulo">
-            <div class="wrap">
-                <header class="section-head reveal">
-                    <p class="eyebrow">Destaques</p>
-                    <h2 id="imoveis-titulo" class="display">Imóveis Mais Nobres.</h2>
-                </header>
-
-                <div class="chips reveal" role="group" aria-label="Filtrar imóveis">
-                    <button class="chip" type="button" data-filter="all" aria-pressed="true">Todos</button>
-                    <button class="chip" type="button" data-filter="comprar" aria-pressed="false">Comprar</button>
-                    <button class="chip" type="button" data-filter="alugar" aria-pressed="false">Alugar</button>
-                    <button class="chip" type="button" data-filter="lancamento"
-                        aria-pressed="false">Lançamentos</button>
+            <div class="prop-item reveal" data-kind="comprar" style="--d: 0s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Comprar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Apartamento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
                 </div>
-
-                <div class="prop-grid">
-                    <!-- PLACEHOLDER: os 6 imóveis abaixo são exemplos. Trocar por imóveis reais (foto, bairro, preço e características). -->
-                    <div class="prop-item reveal" data-kind="comprar" style="--d:0s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Comprar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Apartamento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="alugar" style="--d:.08s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Alugar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Casa de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 0.000 / mês</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="lancamento" style="--d:.16s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Lançamento</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Empreendimento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">A partir de R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="comprar" style="--d:0s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Comprar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Apartamento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="alugar" style="--d:.08s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Alugar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Sala comercial de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 salas</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 0.000 / mês</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="lancamento" style="--d:.16s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Lançamento</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Casa em condomínio de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">A partir de R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                </div>
+              </article>
             </div>
-        </section>
-
-        <!--Card 5-->
-
-        <section class="section section-light" id="imoveis" aria-labelledby="imoveis-titulo">
-            <div class="wrap">
-                <header class="section-head reveal">
-                    <p class="eyebrow">Destaques</p>
-                    <h2 id="imoveis-titulo" class="display">Imóveis Disponíveis.</h2>
-                </header>
-
-                <div class="chips reveal" role="group" aria-label="Filtrar imóveis">
-                    <button class="chip" type="button" data-filter="all" aria-pressed="true">Todos</button>
-                    <button class="chip" type="button" data-filter="comprar" aria-pressed="false">Comprar</button>
-                    <button class="chip" type="button" data-filter="alugar" aria-pressed="false">Alugar</button>
-                    <button class="chip" type="button" data-filter="lancamento"
-                        aria-pressed="false">Lançamentos</button>
+            <div class="prop-item reveal" data-kind="alugar" style="--d: 0.08s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Alugar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Sala comercial de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 salas</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 0.000 / mês</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
                 </div>
-
-                <div class="prop-grid">
-                    <!-- PLACEHOLDER: os 6 imóveis abaixo são exemplos. Trocar por imóveis reais (foto, bairro, preço e características). -->
-                    <div class="prop-item reveal" data-kind="comprar" style="--d:0s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Comprar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Apartamento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="alugar" style="--d:.08s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Alugar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Casa de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 0.000 / mês</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="lancamento" style="--d:.16s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Lançamento</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Empreendimento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">A partir de R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="comprar" style="--d:0s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Comprar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Apartamento de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="alugar" style="--d:.08s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Alugar</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Sala comercial de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 salas</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">R$ 0.000 / mês</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                    <div class="prop-item reveal" data-kind="lancamento" style="--d:.16s">
-                        <article class="prop">
-                            <div class="prop-media"><span class="tag">Lançamento</span></div>
-                            <div class="prop-body">
-                                <p class="prop-loc">Bairro · Cidade</p>
-                                <h3>Casa em condomínio de exemplo</h3>
-                                <ul class="specs">
-                                    <li>00 m²</li>
-                                    <li>0 quartos</li>
-                                    <li>0 vagas</li>
-                                </ul>
-                                <div class="prop-foot"><span class="price">A partir de R$ 000.000</span><a class="arrow"
-                                        href="#contato" aria-label="Ver detalhes do imóvel"><svg viewBox="0 0 24 24"
-                                            aria-hidden="true">
-                                            <path d="M5 12h14" />
-                                            <path d="m12 5 7 7-7 7" />
-                                        </svg></a></div>
-                            </div>
-                        </article>
-                    </div>
-                </div>
+              </article>
             </div>
-        </section>
+            <div class="prop-item reveal" data-kind="lancamento" style="--d: 0.16s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Lançamento</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Casa em condomínio de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">A partir de R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!--Card 2-->
+
+      <section class="section section-light" id="procurados" aria-labelledby="procurados-titulo">
+        <div class="wrap">
+          <header class="section-head reveal">
+            <p class="eyebrow">Destaques</p>
+            <h2 id="procurados-titulo" class="display">Imóveis Mais Procurados.</h2>
+          </header>
+
+          <div class="chips reveal" role="group" aria-label="Filtrar imóveis">
+            <button class="chip" type="button" data-filter="all" aria-pressed="true">Todos</button>
+            <button class="chip" type="button" data-filter="comprar" aria-pressed="false">Comprar</button>
+            <button class="chip" type="button" data-filter="alugar" aria-pressed="false">Alugar</button>
+            <button class="chip" type="button" data-filter="lancamento" aria-pressed="false">Lançamentos</button>
+          </div>
+
+          <div class="prop-grid">
+            <!-- PLACEHOLDER: os 6 imóveis abaixo são exemplos. Trocar por imóveis reais (foto, bairro, preço e características). -->
+            <div class="prop-item reveal" data-kind="comprar" style="--d: 0s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Comprar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Apartamento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="alugar" style="--d: 0.08s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Alugar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Casa de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 0.000 / mês</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="lancamento" style="--d: 0.16s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Lançamento</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Empreendimento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">A partir de R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="comprar" style="--d: 0s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Comprar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Apartamento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="alugar" style="--d: 0.08s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Alugar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Sala comercial de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 salas</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 0.000 / mês</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="lancamento" style="--d: 0.16s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Lançamento</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Casa em condomínio de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">A partir de R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!--Card 3-->
+
+      <section class="section section-light" id="localizados" aria-labelledby="localizados-titulo">
+        <div class="wrap">
+          <header class="section-head reveal">
+            <p class="eyebrow">Destaques</p>
+            <h2 id="localizados-titulo" class="display">Imóveis Bem Localizados.</h2>
+          </header>
+
+          <div class="chips reveal" role="group" aria-label="Filtrar imóveis">
+            <button class="chip" type="button" data-filter="all" aria-pressed="true">Todos</button>
+            <button class="chip" type="button" data-filter="comprar" aria-pressed="false">Comprar</button>
+            <button class="chip" type="button" data-filter="alugar" aria-pressed="false">Alugar</button>
+            <button class="chip" type="button" data-filter="lancamento" aria-pressed="false">Lançamentos</button>
+          </div>
+
+          <div class="prop-grid">
+            <!-- PLACEHOLDER: os 6 imóveis abaixo são exemplos. Trocar por imóveis reais (foto, bairro, preço e características). -->
+            <div class="prop-item reveal" data-kind="comprar" style="--d: 0s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Comprar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Apartamento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="alugar" style="--d: 0.08s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Alugar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Casa de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 0.000 / mês</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="lancamento" style="--d: 0.16s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Lançamento</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Empreendimento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">A partir de R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="comprar" style="--d: 0s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Comprar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Apartamento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="alugar" style="--d: 0.08s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Alugar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Sala comercial de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 salas</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 0.000 / mês</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="lancamento" style="--d: 0.16s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Lançamento</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Casa em condomínio de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">A partir de R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!--Card 4-->
+
+      <section class="section section-light" id="nobres" aria-labelledby="nobres-titulo">
+        <div class="wrap">
+          <header class="section-head reveal">
+            <p class="eyebrow">Destaques</p>
+            <h2 id="nobres-titulo" class="display">Imóveis Mais Nobres.</h2>
+          </header>
+
+          <div class="chips reveal" role="group" aria-label="Filtrar imóveis">
+            <button class="chip" type="button" data-filter="all" aria-pressed="true">Todos</button>
+            <button class="chip" type="button" data-filter="comprar" aria-pressed="false">Comprar</button>
+            <button class="chip" type="button" data-filter="alugar" aria-pressed="false">Alugar</button>
+            <button class="chip" type="button" data-filter="lancamento" aria-pressed="false">Lançamentos</button>
+          </div>
+
+          <div class="prop-grid">
+            <!-- PLACEHOLDER: os 6 imóveis abaixo são exemplos. Trocar por imóveis reais (foto, bairro, preço e características). -->
+            <div class="prop-item reveal" data-kind="comprar" style="--d: 0s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Comprar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Apartamento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="alugar" style="--d: 0.08s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Alugar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Casa de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 0.000 / mês</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="lancamento" style="--d: 0.16s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Lançamento</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Empreendimento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">A partir de R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="comprar" style="--d: 0s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Comprar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Apartamento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="alugar" style="--d: 0.08s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Alugar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Sala comercial de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 salas</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 0.000 / mês</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="lancamento" style="--d: 0.16s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Lançamento</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Casa em condomínio de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">A partir de R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!--Card 5-->
+
+      <section class="section section-light" id="disponiveis" aria-labelledby="disponiveis-titulo">
+        <div class="wrap">
+          <header class="section-head reveal">
+            <p class="eyebrow">Destaques</p>
+            <h2 id="disponiveis-titulo" class="display">Imóveis Disponíveis.</h2>
+          </header>
+
+          <div class="chips reveal" role="group" aria-label="Filtrar imóveis">
+            <button class="chip" type="button" data-filter="all" aria-pressed="true">Todos</button>
+            <button class="chip" type="button" data-filter="comprar" aria-pressed="false">Comprar</button>
+            <button class="chip" type="button" data-filter="alugar" aria-pressed="false">Alugar</button>
+            <button class="chip" type="button" data-filter="lancamento" aria-pressed="false">Lançamentos</button>
+          </div>
+
+          <div class="prop-grid">
+            <!-- PLACEHOLDER: os 6 imóveis abaixo são exemplos. Trocar por imóveis reais (foto, bairro, preço e características). -->
+            <div class="prop-item reveal" data-kind="comprar" style="--d: 0s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Comprar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Apartamento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="alugar" style="--d: 0.08s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Alugar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Casa de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 0.000 / mês</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="lancamento" style="--d: 0.16s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Lançamento</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Empreendimento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">A partir de R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="comprar" style="--d: 0s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Comprar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Apartamento de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="alugar" style="--d: 0.08s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Alugar</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Sala comercial de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 salas</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">R$ 0.000 / mês</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div class="prop-item reveal" data-kind="lancamento" style="--d: 0.16s">
+              <article class="prop">
+                <div class="prop-media"><span class="tag">Lançamento</span></div>
+                <div class="prop-body">
+                  <p class="prop-loc">Bairro · Cidade</p>
+                  <h3>Casa em condomínio de exemplo</h3>
+                  <ul class="specs">
+                    <li>00 m²</li>
+                    <li>0 quartos</li>
+                    <li>0 vagas</li>
+                  </ul>
+                  <div class="prop-foot">
+                    <span class="price">A partir de R$ 000.000</span
+                    ><a class="arrow" href="#contato" aria-label="Ver detalhes do imóvel"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" /></svg
+                    ></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </main>
 
     <!--
@@ -768,109 +892,165 @@
   No <head>:   <link rel="stylesheet" href="css/footer.css" />
   No fim:      <script src="js/footer.js"></script>
 -->
-<footer class="ft" id="contato" aria-label="Rodapé e contato">
-
-  <!-- Camada 1: vídeo embaixo + imagem por cima, furada pelo spotlight (o JS cria os círculos da máscara) -->
-  <div class="ft-spot" aria-hidden="true">
-    <div class="ft-video-wrap">
-      <!-- TROCAR: vídeo que aparece sob o cursor (tour de imóvel, drone, fachada...) -->
-      <video class="ft-video" src="videos/footer-imovel.mp4" muted loop playsinline preload="metadata"
-        tabindex="-1" disablePictureInPicture></video>
-    </div>
-    <svg xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="ft-hole">
-          <stop offset="0%" stop-color="black" stop-opacity="1" />
-          <stop offset="60%" stop-color="black" stop-opacity="0.8" />
-          <stop offset="100%" stop-color="black" stop-opacity="0" />
-        </radialGradient>
-        <mask id="ft-mask" maskContentUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
-          <rect width="100%" height="100%" fill="white" />
-        </mask>
-      </defs>
-      <!-- TROCAR: foto estática (fachada, sala, condomínio). Provisório: o fundo escuro que você já usa no hero -->
-      <image href="pic1/plain-dark-black-wall-product-background.jpg" width="100%" height="100%"
-        preserveAspectRatio="xMidYMid slice" mask="url(#ft-mask)" />
-    </svg>
-  </div>
-  <div class="ft-shade" aria-hidden="true"></div>
-
-  <!-- Zonas invisíveis de hover (desktop/tablet com mouse): tocam o vídeo -->
-  <div class="ft-zone ft-zone--r" data-ft-zone aria-hidden="true"></div>
-  <div class="ft-zone ft-zone--l" data-ft-zone aria-hidden="true"></div>
-
-  <!-- Card de vidro com destaque -->
-  <div class="ft-card">
-    <!-- PLACEHOLDER: dado de exemplo. Trocar por um número real da Arino -->
-    <div class="ft-stat-row">
-      <span class="ft-stat">98%</span>
-      <div class="ft-chart" aria-hidden="true">
-        <svg viewBox="0 0 289 138" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <g filter="url(#ft-chart-glow)">
-            <path
-              d="M22.5 48.7306C39.7833 48.7306 49.34 54.94 63.1667 69.2965C76.9933 83.653 86.55 110.5 103.833 110.5C121.117 110.5 130.673 84.2876 144.5 59.2856C158.327 34.2837 167.883 19.5573 185.167 19.5573C202.45 19.5573 208.55 57.6673 225.833 57.6673C243.117 57.6673 249.217 19.5 266.5 19.5"
-              stroke="#E7BE37" stroke-width="2" />
-          </g>
+    <footer class="ft" id="contato" aria-label="Rodapé e contato">
+      <!-- Camada 1: vídeo embaixo + imagem por cima, furada pelo spotlight (o JS cria os círculos da máscara) -->
+      <div class="ft-spot" aria-hidden="true">
+        <div class="ft-video-wrap">
+          <!-- TROCAR: vídeo que aparece sob o cursor (tour de imóvel, drone, fachada...) -->
+          <video
+            class="ft-video"
+            src="videos/footer-imovel.mp4"
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            tabindex="-1"
+            disablePictureInPicture
+          ></video>
+        </div>
+        <svg xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <filter id="ft-chart-glow" x="0" y="0" width="289" height="138" filterUnits="userSpaceOnUse"
-              color-interpolation-filters="sRGB">
-              <feFlood flood-opacity="0" result="BackgroundImageFix" />
-              <feColorMatrix in="SourceAlpha" type="matrix"
-                values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
-              <feOffset dy="4" />
-              <feGaussianBlur stdDeviation="11.25" />
-              <feComposite in2="hardAlpha" operator="out" />
-              <feColorMatrix type="matrix"
-                values="0 0 0 0 0.905882 0 0 0 0 0.745098 0 0 0 0 0.215686 0 0 0 1 0" />
-              <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow" />
-              <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow" result="shape" />
-            </filter>
+            <radialGradient id="ft-hole">
+              <stop offset="0%" stop-color="black" stop-opacity="1" />
+              <stop offset="60%" stop-color="black" stop-opacity="0.8" />
+              <stop offset="100%" stop-color="black" stop-opacity="0" />
+            </radialGradient>
+            <mask
+              id="ft-mask"
+              maskContentUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+            >
+              <rect width="100%" height="100%" fill="white" />
+            </mask>
           </defs>
+          <!-- TROCAR: foto estática (fachada, sala, condomínio). Provisório: o fundo escuro que você já usa no hero -->
+          <image
+            href="pic1/plain-dark-black-wall-product-background.jpg"
+            width="100%"
+            height="100%"
+            preserveAspectRatio="xMidYMid slice"
+            mask="url(#ft-mask)"
+          />
         </svg>
       </div>
-    </div>
-    <p class="ft-card-title">Clientes que indicam a Arino</p>
-    <p class="ft-card-sub">Atendimento do anúncio à entrega das chaves</p>
-  </div>
+      <div class="ft-shade" aria-hidden="true"></div>
 
-  <!-- Headline -->
-  <h2 class="ft-h2">
-    <span class="ft-sans">Do primeiro anúncio</span>
-    <span class="ft-sans">até o dia da mudança,</span>
-    <span class="ft-serif ft-l3"><span class="ft-roman">a Arino está com você </span><span
-        class="ft-ital">em</span></span>
-    <span class="ft-serif ft-ital">cada etapa</span>
-  </h2>
+      <!-- Zonas invisíveis de hover (desktop/tablet com mouse): tocam o vídeo -->
+      <div class="ft-zone ft-zone--r" data-ft-zone aria-hidden="true"></div>
+      <div class="ft-zone ft-zone--l" data-ft-zone aria-hidden="true"></div>
 
-  <!-- CTA -->
-  <a class="ft-cta" data-ft-zone
-    href="https://wa.me/5561996973773?text=Olá,%20vi%20o%20site%20da%20Arino%20Imóveis%20e%20gostaria%20de%20mais%20informações."
-    target="_blank" rel="noopener">
-    <span class="ft-cta-label">Fale com um corretor</span>
-    <span class="ft-cta-logo"><img src="pic1/Black%20%26%20White%20(1).png" alt="Arino Imóveis" /></span>
-  </a>
+      <!-- Card de vidro com destaque -->
+      <div class="ft-card">
+        <!-- PLACEHOLDER: dado de exemplo. Trocar por um número real da Arino -->
+        <div class="ft-stat-row">
+          <span class="ft-stat">98%</span>
+          <div class="ft-chart" aria-hidden="true">
+            <svg
+              viewBox="0 0 289 138"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <g filter="url(#ft-chart-glow)">
+                <path
+                  d="M22.5 48.7306C39.7833 48.7306 49.34 54.94 63.1667 69.2965C76.9933 83.653 86.55 110.5 103.833 110.5C121.117 110.5 130.673 84.2876 144.5 59.2856C158.327 34.2837 167.883 19.5573 185.167 19.5573C202.45 19.5573 208.55 57.6673 225.833 57.6673C243.117 57.6673 249.217 19.5 266.5 19.5"
+                  stroke="#E7BE37"
+                  stroke-width="2"
+                />
+              </g>
+              <defs>
+                <filter
+                  id="ft-chart-glow"
+                  x="0"
+                  y="0"
+                  width="289"
+                  height="138"
+                  filterUnits="userSpaceOnUse"
+                  color-interpolation-filters="sRGB"
+                >
+                  <feFlood flood-opacity="0" result="BackgroundImageFix" />
+                  <feColorMatrix
+                    in="SourceAlpha"
+                    type="matrix"
+                    values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
+                    result="hardAlpha"
+                  />
+                  <feOffset dy="4" />
+                  <feGaussianBlur stdDeviation="11.25" />
+                  <feComposite in2="hardAlpha" operator="out" />
+                  <feColorMatrix
+                    type="matrix"
+                    values="0 0 0 0 0.905882 0 0 0 0 0.745098 0 0 0 0 0.215686 0 0 0 1 0"
+                  />
+                  <feBlend
+                    mode="normal"
+                    in2="BackgroundImageFix"
+                    result="effect1_dropShadow"
+                  />
+                  <feBlend
+                    mode="normal"
+                    in="SourceGraphic"
+                    in2="effect1_dropShadow"
+                    result="shape"
+                  />
+                </filter>
+              </defs>
+            </svg>
+          </div>
+        </div>
+        <p class="ft-card-title">Clientes que indicam a Arino</p>
+        <p class="ft-card-sub">Atendimento do anúncio à entrega das chaves</p>
+      </div>
 
-  <!-- Barra inferior: links e legal -->
-  <div class="ft-bar">
-    <div class="ft-legal">
-      <span>© <span id="ftYear">2026</span> Arino Imóveis</span>
-      <!-- PLACEHOLDER: CRECI é obrigatório em site de imobiliária -->
-      <span>CRECI nº 00000</span>
-    </div>
-    <nav class="ft-links" aria-label="Rodapé">
-      <a href="#imoveis">Imóveis</a>
-      <a href="produtos.html">Favoritos</a>
-      <a href="login.html">Login</a>
-      <a href="cadastro.html">Cadastrar</a>
-      <a href="#">Privacidade</a>
-    </nav>
-  </div>
-</footer>
+      <!-- Headline -->
+      <h2 class="ft-h2">
+        <span class="ft-sans">Do primeiro anúncio</span>
+        <span class="ft-sans">até o dia da mudança,</span>
+        <span class="ft-serif ft-l3"
+          ><span class="ft-roman">a Arino está com você </span
+          ><span class="ft-ital">em</span></span
+        >
+        <span class="ft-serif ft-ital">cada etapa</span>
+      </h2>
 
+      <!-- CTA -->
+      <a
+        class="ft-cta"
+        data-ft-zone
+        href="https://wa.me/5561996973773?text=Olá,%20vi%20o%20site%20da%20Arino%20Imóveis%20e%20gostaria%20de%20mais%20informações."
+        target="_blank"
+        rel="noopener"
+      >
+        <span class="ft-cta-label">Fale com um corretor</span>
+        <span class="ft-cta-logo"
+          ><img src="pic1/Black%20%26%20White%20(1).png" alt="Arino Imóveis"
+        /></span>
+      </a>
+
+      <!-- Barra inferior: links e legal -->
+      <div class="ft-bar">
+        <div class="ft-legal">
+          <span>© <span id="ftYear">2026</span> Arino Imóveis</span>
+          <!-- PLACEHOLDER: CRECI é obrigatório em site de imobiliária -->
+          <span>CRECI nº 00000</span>
+        </div>
+        <nav class="ft-links" aria-label="Rodapé">
+          <a href="#imoveis">Imóveis</a>
+          <a href="produtos.html">Favoritos</a>
+          <a href="login.html">Login</a>
+          <a href="cadastro.html">Cadastrar</a>
+          <a href="#">Privacidade</a>
+        </nav>
+      </div>
+    </footer>
+
+
+    <script src="js/header.js"></script>
     <script src="js/produtos.js"></script>
     <script src="js/hero.js"></script>
     <script src="js/anuncios.js"></script>
     <script src="js/footer.js"></script>
-</body>
-
+  </body>
 </html>
