@@ -348,6 +348,27 @@ body {
     transform: scaleX(1);
 }
 
+
+.recuperar-senha {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -8px;
+  margin-bottom: 18px;
+}
+
+.recuperar-senha a {
+  color: #ffc300;
+  font-size: 13px;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.recuperar-senha a:hover {
+  opacity: 0.75;
+  text-decoration: underline;
+}
+
+
 /* =========================================================
    RESPONSIVO
    ========================================================= */
