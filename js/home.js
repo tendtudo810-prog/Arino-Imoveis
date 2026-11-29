@@ -140,29 +140,264 @@
   window.addEventListener('resize', requestPaint);
   paint();
 
-  /* ---------- property filters ---------- */
-  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
-  var items = Array.prototype.slice.call(document.querySelectorAll('.prop-item'));
+  
+  /* ---------- dynamic properties and filters ---------- */
 
-  function applyFilter(kind) {
-    chips.forEach(function (c) { c.setAttribute('aria-pressed', String(c.dataset.filter === kind)); });
-    items.forEach(function (it) {
-      it.hidden = !(kind === 'all' || it.dataset.kind === kind);
+  var grid = document.getElementById('destaques-grid');
+  var chipsContainer = document.getElementById('destaques-chips');
+  var form = document.getElementById('search');
+
+  var properties = [];
+  var activeFilter = 'all';
+
+  var apiBase = String(window.ARINO_API_URL || '').replace(/\/+$/, '');
+
+  function escapeHTML(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[char];
     });
   }
 
-  chips.forEach(function (c) {
-    c.addEventListener('click', function () { applyFilter(c.dataset.filter); });
-  });
+  function getKind(property) {
+    var type = String(property.tipo || '').toLowerCase();
 
-  /* ---------- search: sets the matching filter and goes to the listings ---------- */
-  var form = document.getElementById('search');
+    if (type.includes('aluguel') || type.includes('locação') || type.includes('locacao')) {
+      return 'alugar';
+    }
+
+    if (type.includes('lançamento') || type.includes('lancamento')) {
+      return 'lancamento';
+    }
+
+    return 'comprar';
+  }
+
+  function getImage(property) {
+    var image = property.imagemPrincipal;
+
+    if (!image && Array.isArray(property.fotos) && property.fotos.length) {
+      image = property.fotos[0];
+    }
+
+    if (!image && Array.isArray(property.fotosGerenciadas) && property.fotosGerenciadas.length) {
+      image = property.fotosGerenciadas[0];
+    }
+
+    if (image && typeof image === 'object') {
+      image = image.url || image.src || image.path || image.caminho;
+    }
+
+    if (!image) return '';
+
+    image = String(image);
+
+    if (/^(https?:\/\/|data:|blob:)/i.test(image)) {
+      return image;
+    }
+
+    return apiBase + '/' + image.replace(/^\/+/, '');
+  }
+
+  function formatPrice(price) {
+    if (price === null || price === undefined || price === '') {
+      return 'Consulte o valor';
+    }
+
+    if (typeof price === 'number' || /^\d+([.,]\d+)?$/.test(String(price).trim())) {
+      var value = Number(String(price).replace(',', '.'));
+
+      if (Number.isFinite(value)) {
+        return value.toLocaleString('pt-BR', {
+          style: 'currency',
+          currency: 'BRL',
+          maximumFractionDigits: 0
+        });
+      }
+    }
+
+    return String(price);
+  }
+
+  function createCard(property) {
+    var kind = getKind(property);
+    var image = getImage(property);
+    var location = [property.localizacao, property.cidade, property.estado]
+      .filter(Boolean)
+      .join(', ');
+
+    var specs = [];
+
+    if (property.area) specs.push(escapeHTML(property.area) + ' m²');
+    if (property.quartos) specs.push(escapeHTML(property.quartos) + ' quartos');
+    if (property.banheiros) specs.push(escapeHTML(property.banheiros) + ' banheiros');
+    if (property.vagas) specs.push(escapeHTML(property.vagas) + ' vagas');
+
+    var card = document.createElement('article');
+    card.className = 'prop-item reveal in';
+    card.dataset.kind = kind;
+
+    card.innerHTML =
+      '<a class="prop" href="imovel-detalhado.html?id=' +
+        encodeURIComponent(property.id) + '">' +
+        '<div class="prop-media">' +
+          (image
+            ? '<img src="' + escapeHTML(image) + '" alt="' +
+              escapeHTML(property.titulo || 'Imóvel') +
+              '" loading="lazy">' 
+            : '<div class="prop-image-placeholder">Imagem indisponível</div>') +
+          '<span class="tag">' + escapeHTML(property.tipo || 'Imóvel') + '</span>' +
+        '</div>' +
+        '<div class="prop-body">' +
+          '<p class="prop-loc">' + escapeHTML(location || 'Localização não informada') + '</p>' +
+          '<h3>' + escapeHTML(property.titulo || 'Imóvel sem título') + '</h3>' +
+          '<div class="specs">' + specs.join(' · ') + '</div>' +
+          '<div class="prop-foot">' +
+            '<span class="price">' + escapeHTML(formatPrice(property.preco)) + '</span>' +
+            '<span class="arrow" aria-hidden="true">↗</span>' +
+          '</div>' +
+        '</div>' +
+      '</a>';
+
+    return card;
+  }
+
+  function applyFilter(kind) {
+    activeFilter = kind;
+
+    if (chipsContainer) {
+      chipsContainer.querySelectorAll('.chip').forEach(function (chip) {
+        chip.setAttribute('aria-pressed', String(chip.dataset.filter === kind));
+      });
+    }
+
+    if (grid) {
+      grid.querySelectorAll('.prop-item').forEach(function (item) {
+        item.hidden = !(kind === 'all' || item.dataset.kind === kind);
+      });
+    }
+  }
+
+  function createFilters() {
+    if (!chipsContainer) return;
+
+    var filters = [
+      { value: 'all', label: 'Todos' },
+      { value: 'comprar', label: 'À venda' },
+      { value: 'alugar', label: 'Para alugar' },
+      { value: 'lancamento', label: 'Lançamentos' }
+    ];
+
+    chipsContainer.innerHTML = filters.map(function (filter) {
+      return '<button type="button" class="chip" data-filter="' +
+        filter.value + '" aria-pressed="' +
+        String(filter.value === activeFilter) + '">' +
+        filter.label +
+        '</button>';
+    }).join('');
+
+    chipsContainer.hidden = false;
+
+    chipsContainer.querySelectorAll('.chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        applyFilter(chip.dataset.filter);
+      });
+    });
+  }
+
+  function renderProperties(data) {
+    if (!grid) return;
+
+    var list = Array.isArray(data)
+      ? data
+      : data.imoveis || data.items || data.data || [];
+
+    if (!Array.isArray(list)) {
+      throw new Error('Formato de resposta da API inválido.');
+    }
+
+    properties = list.filter(function (property) {
+      return String(property.status || '').toLowerCase() !== 'rascunho';
+    });
+
+    grid.innerHTML = '';
+
+    if (!properties.length) {
+      grid.innerHTML = '<p class="grid-status">Nenhum imóvel em destaque no momento.</p>';
+      if (chipsContainer) chipsContainer.hidden = true;
+      return;
+    }
+
+    properties.forEach(function (property) {
+      grid.appendChild(createCard(property));
+    });
+
+    createFilters();
+    applyFilter(activeFilter);
+  }
+
+  async function loadHighlights() {
+    if (!grid) return;
+
+    if (!apiBase) {
+      grid.innerHTML = '<p class="grid-status">Endereço da API não configurado.</p>';
+      console.error('ARINO_API_URL não foi definido em js/config.js.');
+      return;
+    }
+
+    grid.innerHTML = '<p class="grid-status">Carregando imóveis em destaque...</p>';
+
+    try {
+      var response = await fetch(apiBase + '/api/imoveis/destaques', {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('A API respondeu com HTTP ' + response.status);
+      }
+
+      var data = await response.json();
+      renderProperties(data);
+
+    } catch (error) {
+      console.error('Erro ao carregar imóveis destacados:', error);
+      grid.innerHTML =
+        '<p class="grid-status">Não foi possível carregar os imóveis. Tente novamente mais tarde.</p>';
+    }
+  }
+
+  /* ---------- search: filter and scroll to listings ---------- */
+
   if (form) {
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var f = document.getElementById('finalidade').value;
-      applyFilter(f);
-      document.getElementById('imoveis').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+
+      var finalidade = document.getElementById('finalidade');
+
+      if (finalidade) {
+        var value = finalidade.value;
+        applyFilter(value || 'all');
+      }
+
+      var listings = document.getElementById('imoveis');
+
+      if (listings) {
+        listings.scrollIntoView({
+          behavior: reduce ? 'auto' : 'smooth',
+          block: 'start'
+        });
+      }
     });
   }
+
+  loadHighlights();
+
 })();
