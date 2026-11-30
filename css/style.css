@@ -1,3 +1,4 @@
+
 /* =========================================================
    1. Reset, tokens, base
    ========================================================= */
@@ -32,7 +33,8 @@ html {
 }
 
 body {
-  background: var(--ink);
+  margin: 0;
+  background: #00030c;
   color: var(--ink);
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
@@ -185,7 +187,7 @@ button {
 }
 
 /* =========================================================
-   4. Navbar (fixed, z-50) and mobile menu
+   4. Navbar and mobile menu
    ========================================================= */
 .nav {
   position: fixed;
@@ -199,8 +201,12 @@ button {
   padding: 16px 24px;
   color: var(--paper);
   background-color: rgba(25, 25, 25, 0);
-  transition: top 0.5s var(--ease-out), padding 0.5s var(--ease-out),
-    background-color 0.5s, box-shadow 0.5s, backdrop-filter 0.5s;
+  transition:
+    top 0.5s var(--ease-out),
+    padding 0.5s var(--ease-out),
+    background-color 0.5s,
+    box-shadow 0.5s,
+    backdrop-filter 0.5s;
 }
 
 .logo {
@@ -270,14 +276,15 @@ button {
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* after the hero: the navbar becomes a dark bar */
 .nav.is-scrolled {
   top: 0;
   padding: 10px 24px;
   background-color: rgba(25, 25, 25, 0.98);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px -12px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 32px -12px rgba(0, 0, 0, 0.4);
 }
 
 .nav.is-scrolled .logo .svg {
@@ -295,7 +302,9 @@ button {
 }
 
 .logo .svg {
-  transition: width 0.5s var(--ease-out), height 0.5s var(--ease-out);
+  transition:
+    width 0.5s var(--ease-out),
+    height 0.5s var(--ease-out);
 }
 
 .menu-btn {
@@ -321,7 +330,9 @@ button {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform 0.3s var(--ease-out), opacity 0.3s;
+  transition:
+    transform 0.3s var(--ease-out),
+    opacity 0.3s;
 }
 
 .menu-btn .i-x {
@@ -349,7 +360,9 @@ button {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.5s var(--ease-out), visibility 0.5s;
+  transition:
+    opacity 0.5s var(--ease-out),
+    visibility 0.5s;
 }
 
 .mnav.is-open {
@@ -368,7 +381,9 @@ button {
   overflow-y: auto;
   transform: translateY(24px);
   opacity: 0;
-  transition: transform 0.5s var(--ease-out) 0.1s, opacity 0.5s var(--ease-out) 0.1s;
+  transition:
+    transform 0.5s var(--ease-out) 0.1s,
+    opacity 0.5s var(--ease-out) 0.1s;
 }
 
 .mnav.is-open .mnav-inner {
@@ -398,7 +413,6 @@ button {
   font-size: 16px;
 }
 
-/* while the mobile menu is open, hero content goes away */
 .menu-open .copy,
 .menu-open .panel-wrap {
   visibility: hidden;
@@ -451,7 +465,7 @@ button {
   margin-top: auto;
   width: 100%;
   max-width: 64rem;
-  padding: 0 16px 0;
+  padding: 0 16px;
 }
 
 .panel {
@@ -500,7 +514,9 @@ button {
   border-radius: 10px;
   background: var(--paper);
   font-size: 15px;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .field select:focus,
@@ -543,17 +559,19 @@ button {
   margin-bottom: 48px;
 }
 
-/* reveal on scroll (only when JS runs) */
 .js .reveal {
   opacity: 0;
   transform: translateY(32px);
-  transition: opacity 0.9s var(--ease-out) var(--d, 0s), transform 0.9s var(--ease-out) var(--d, 0s);
+  transition:
+    opacity 0.9s var(--ease-out) var(--d, 0s),
+    transform 0.9s var(--ease-out) var(--d, 0s);
 }
 
 .js .reveal.in {
   opacity: 1;
   transform: none;
 }
+
 
 /* =========================================================
    7. Filter chips and property cards
@@ -570,7 +588,10 @@ button {
   border: 1px solid var(--line);
   border-radius: 999px;
   font-size: 14px;
-  transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    border-color 0.25s;
 }
 
 .chip:hover {
@@ -583,13 +604,21 @@ button {
   color: var(--paper);
 }
 
+/* Grade dos imóveis */
 .prop-grid {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  grid-template-columns: 1fr;
+  align-items: stretch;
+}
+
+.prop-item {
+  min-width: 0;
+  height: 100%;
 }
 
 .prop {
+  min-width: 0;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -597,7 +626,10 @@ button {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
-  transition: transform 0.5s var(--ease-out), box-shadow 0.5s var(--ease-out), border-color 0.5s;
+  transition:
+    transform 0.5s var(--ease-out),
+    box-shadow 0.5s var(--ease-out),
+    border-color 0.5s;
 }
 
 .prop:hover {
@@ -606,25 +638,46 @@ button {
   border-color: transparent;
 }
 
+/* Imagens */
 .prop-media {
   position: relative;
-  height: 220px;
-  background:
-    radial-gradient(120% 80% at 80% 0%, rgba(255, 255, 255, 0.22), transparent 60%),
-    linear-gradient(160deg, #3a3a3a, #161616);
+  width: 100%;
+  height: 240px;
+  flex: 0 0 240px;
   overflow: hidden;
+  background:
+    radial-gradient(
+      120% 80% at 80% 0%,
+      rgba(255, 255, 255, 0.22),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #3a3a3a, #161616);
+}
+
+.prop-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.7s var(--ease-out);
+}
+
+.prop:hover .prop-media img {
+  transform: scale(1.04);
 }
 
 .prop-media::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, 0.35));
-  transition: opacity 0.5s;
-}
-
-.prop:hover .prop-media {
-  background-size: 110% 110%;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 55%,
+    rgba(0, 0, 0, 0.28)
+  );
 }
 
 .tag {
@@ -640,8 +693,10 @@ button {
   font-weight: 500;
 }
 
+/* Conteúdo */
 .prop-body {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -650,6 +705,7 @@ button {
 
 .prop-loc {
   font-size: 12px;
+  line-height: 1.5;
   color: var(--muted);
 }
 
@@ -657,23 +713,26 @@ button {
   font-family: var(--serif);
   font-weight: 400;
   font-size: 22px;
-  line-height: 1.2;
+  line-height: 1.3;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 
 .specs {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 8px 14px;
   margin-top: 6px;
   font-size: 13px;
+  line-height: 1.5;
   color: var(--muted);
 }
 
+/* Rodapé do card */
 .prop-foot {
   margin-top: auto;
-  padding-top: 18px;
+  padding-top: 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -681,15 +740,21 @@ button {
 }
 
 .price {
+  min-width: 0;
   font-size: 16px;
+  line-height: 1.4;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
+/* Seta */
 .arrow {
+  flex: 0 0 40px;
   width: 40px;
   height: 40px;
   display: grid;
   place-items: center;
+  padding: 0;
   border-radius: 50%;
   background: var(--ink);
   color: var(--paper);
@@ -701,6 +766,7 @@ button {
 }
 
 .arrow svg {
+  display: block;
   width: 16px;
   height: 16px;
   fill: none;
@@ -710,8 +776,21 @@ button {
   stroke-linejoin: round;
 }
 
+/* Estados dos cards carregados pela API */
+.grid-status {
+  grid-column: 1 / -1;
+  padding: 48px 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.section-cta {
+  margin-top: 48px;
+  text-align: center;
+}
+
 /* =========================================================
-   8. Manifesto: words light up on scroll
+   8. Manifesto
    ========================================================= */
 .manifesto {
   margin-top: 24px;
@@ -793,8 +872,20 @@ button {
 
 .marquee {
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
 }
 
 .marquee-track {
@@ -830,7 +921,7 @@ button {
 }
 
 /* =========================================================
-   11. Process steps (line fills with scroll)
+   11. Process steps
    ========================================================= */
 .steps {
   --p: 0;
@@ -962,7 +1053,7 @@ button {
 }
 
 /* =========================================================
-   13. Responsive
+   13. Responsive: tablet and desktop
    ========================================================= */
 @media (min-width: 640px) {
   .nav {
@@ -993,7 +1084,7 @@ button {
   }
 
   .prop-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .stack-card {
@@ -1020,6 +1111,7 @@ button {
 
   .search-grid {
     align-items: end;
+    grid-template-columns: 1fr 2fr auto;
   }
 
   .section {
@@ -1059,7 +1151,7 @@ button {
 
 @media (min-width: 1024px) {
   .prop-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .stack-card {
@@ -1074,60 +1166,8 @@ button {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-
-  .js .reveal,
-  .step {
-    opacity: 1;
-    transform: none;
-  }
-
-  .manifesto .w {
-    opacity: 1 !important;
-  }
-}
 /* =========================================================
-   14. Estados dos cards carregados pela API
-   ========================================================= */
-.prop-media img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: 0;
-}
-
-.grid-status {
-  grid-column: 1 / -1;
-  padding: 48px 0;
-  text-align: center;
-  color: var(--muted);
-}
-
-.section-cta {
-  margin-top: 48px;
-  text-align: center;
-}
-
-@media (min-width: 768px) {
-  .search-grid {
-    grid-template-columns: 1fr 2fr auto;
-  }
-}
-
-/* =========================================================
-   14. Navegação: menu até 1099px, links e botão a partir de 1100px
+   14. Navigation breakpoints
    ========================================================= */
 @media (max-width: 1099.98px) {
   .links,
@@ -1156,7 +1196,7 @@ button {
 }
 
 /* =========================================================
-   15. Responsivo: celular (até 640px)
+   15. Responsive: mobile
    ========================================================= */
 @media (max-width: 640px) {
   .nav {
@@ -1211,7 +1251,7 @@ button {
 
   .field select,
   .field input {
-    font-size: 16px; /* evita zoom automático no iPhone */
+    font-size: 16px;
   }
 
   .section {
@@ -1226,8 +1266,22 @@ button {
     margin-bottom: 32px;
   }
 
+  .prop-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
   .prop-media {
     height: 180px;
+    flex-basis: 180px;
+  }
+
+  .prop-body {
+    padding: 20px;
+  }
+
+  .prop h3 {
+    font-size: 21px;
   }
 
   .stack-card {
@@ -1277,7 +1331,7 @@ button {
 }
 
 /* =========================================================
-   16. Responsivo: tablet (641px a 1099px)
+   16. Responsive: tablet
    ========================================================= */
 @media (min-width: 641px) and (max-width: 1099.98px) {
   .section {
@@ -1297,17 +1351,13 @@ button {
     grid-column: 1 / -1;
   }
 
-  .prop-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .stack-card {
     grid-template-columns: 90px 1fr;
   }
 }
 
 /* =========================================================
-   17. Responsivo: telas baixas na horizontal (celular deitado)
+   17. Responsive: landscape on short screens
    ========================================================= */
 @media (max-height: 500px) and (orientation: landscape) {
   .copy {
@@ -1357,28 +1407,49 @@ button {
   }
 }
 
-
-/* Entrar no menu: contorno, não preenchido (vence .mnav-inner .btn) */
+/* Botão Entrar no menu: contorno */
 .mnav-inner .mnav-auth .btn-outline {
   background: transparent;
   color: var(--paper);
   border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* =========================================================
+   18. Reduced motion
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .js .reveal,
+  .step {
+    opacity: 1;
+    transform: none;
+  }
+
+  .manifesto .w {
+    opacity: 1 !important;
+  }
 }
-body {
-  margin: 0;
-  background: #00030c;
-}
+
+/* =========================================================
+   19. Spacer
+   ========================================================= */
 .spacer {
   height: 60vh;
 }
 
-/* ===== Footer Arino — escopo .ft ===== */
+/* =========================================================
+   20. Footer Arino
+   ========================================================= */
 .ft {
   --ft-bg: #00030c;
   --ft-surface: #090d18;
@@ -1387,6 +1458,7 @@ body {
   --ft-muted: #9299a8;
   --ft-line: rgba(255, 255, 255, 0.08);
   --ft-serif: "P22 Mackinac W01 Book", Georgia, serif;
+
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -1397,15 +1469,18 @@ body {
   font-family: "Manrope", "Inter", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
 .ft a {
   color: inherit;
   text-decoration: none;
 }
+
 .ft ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
+
 .ft h2,
 .ft h3,
 .ft p {
@@ -1434,7 +1509,7 @@ body {
   padding-top: clamp(56px, 7vw, 96px);
 }
 
-/* ---- CTA ---- */
+/* Footer CTA */
 .ft__cta {
   display: flex;
   align-items: center;
@@ -1446,14 +1521,14 @@ body {
   background:
     linear-gradient(var(--ft-surface), var(--ft-surface)) padding-box,
     linear-gradient(
-        135deg,
-        rgba(255, 195, 0, 0.65),
-        rgba(255, 255, 255, 0.06) 40%,
-        rgba(255, 195, 0, 0.25)
-      )
-      border-box;
+      135deg,
+      rgba(255, 195, 0, 0.65),
+      rgba(255, 255, 255, 0.06) 40%,
+      rgba(255, 195, 0, 0.25)
+    ) border-box;
   box-shadow: 0 30px 80px -40px rgba(255, 195, 0, 0.25);
 }
+
 .ft__cta h2 {
   max-width: 17ch;
   font-family: var(--ft-serif);
@@ -1462,6 +1537,7 @@ body {
   line-height: 1.1;
   letter-spacing: -0.03em;
 }
+
 .ft__cta p {
   max-width: 46ch;
   margin-top: 14px;
@@ -1469,12 +1545,14 @@ body {
   line-height: 1.75;
   color: var(--ft-muted);
 }
+
 .ft__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   flex-shrink: 0;
 }
+
 .ft__btn {
   display: inline-flex;
   align-items: center;
@@ -1491,43 +1569,50 @@ body {
     background 0.2s,
     border-color 0.2s;
 }
+
 .ft__btn:hover {
   transform: translateY(-2px);
   background: #ffd54a;
   border-color: #ffd54a;
 }
+
 .ft__btn--ghost {
   color: var(--ft-text);
   background: transparent;
   border-color: rgba(255, 255, 255, 0.22);
 }
+
 .ft__btn--ghost:hover {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.4);
 }
 
-/* ---- Colunas ---- */
+/* Footer columns */
 .ft__grid {
   display: grid;
   grid-template-columns: 1.5fr 1fr 1fr 1.3fr;
   gap: 40px;
   padding: clamp(48px, 6vw, 80px) 0 56px;
 }
+
 .ft__logo {
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
+
 .ft__logo img {
   width: 40px;
   height: 40px;
   display: block;
 }
+
 .ft__logo span {
   font-family: var(--ft-serif);
   font-size: 24px;
   letter-spacing: -0.02em;
 }
+
 .ft__brand p {
   max-width: 34ch;
   margin-top: 18px;
@@ -1535,17 +1620,20 @@ body {
   line-height: 1.8;
   color: var(--ft-muted);
 }
+
 .ft__title {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: rgba(255, 255, 255, 0.45);
 }
+
 .ft__list {
   display: grid;
   gap: 14px;
   margin-top: 20px;
 }
+
 .ft__list a {
   font-size: 15px;
   font-weight: 500;
@@ -1557,10 +1645,12 @@ body {
     color 0.2s,
     background-size 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
 .ft__list a:hover {
   color: var(--ft-gold);
   background-size: 100% 1px;
 }
+
 .ft__phone {
   display: inline-block;
   margin-top: 18px;
@@ -1569,9 +1659,11 @@ body {
   letter-spacing: -0.02em;
   transition: color 0.2s;
 }
+
 .ft__phone:hover {
   color: var(--ft-gold);
 }
+
 .ft__contact p {
   margin-top: 10px;
   font-size: 14px;
@@ -1579,7 +1671,7 @@ body {
   color: var(--ft-muted);
 }
 
-/* ---- Barra inferior ---- */
+/* Footer bottom bar */
 .ft__bar {
   display: flex;
   align-items: center;
@@ -1591,14 +1683,16 @@ body {
   font-size: 13px;
   color: var(--ft-muted);
 }
+
 .ft__top {
   transition: color 0.2s;
 }
+
 .ft__top:hover {
   color: var(--ft-gold);
 }
 
-/* ---- Wordmark ---- */
+/* Footer wordmark */
 .ft__word {
   position: relative;
   margin: 8px 0 -0.13em;
@@ -1621,29 +1715,32 @@ body {
   -webkit-text-fill-color: transparent;
   color: transparent;
 }
+
 .ft__word::after {
   content: attr(data-text);
   position: absolute;
   inset: 0;
   background: linear-gradient(
-      100deg,
-      transparent 35%,
-      rgba(255, 255, 255, 0.8) 50%,
-      transparent 65%
-    )
-    150% 0 / 250% 100% no-repeat;
+    100deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.8) 50%,
+    transparent 65%
+  ) 150% 0 / 250% 100% no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
 .ft.is-in .ft__word::after {
   animation: ft-sheen 2.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s 1 forwards;
 }
+
 @keyframes ft-sheen {
   to {
     background-position: -50% 0;
   }
 }
+
 .ft__fade {
   position: absolute;
   inset: auto 0 0;
@@ -1653,35 +1750,43 @@ body {
   background: linear-gradient(to top, #070b18, transparent);
 }
 
+/* Footer responsive */
 @media (max-width: 900px) {
   .ft__cta {
     flex-direction: column;
     align-items: flex-start;
   }
+
   .ft__grid {
     grid-template-columns: 1fr 1fr;
   }
+
   .ft__brand,
   .ft__contact {
     grid-column: 1 / -1;
   }
 }
+
 @media (max-width: 640px) {
   .ft__wrap {
     width: calc(100% - 32px);
   }
+
   .ft__bar {
     flex-direction: column;
     align-items: flex-start;
   }
+
   .ft__actions {
     width: 100%;
   }
+
   .ft__btn {
     flex: 1 1 100%;
     justify-content: center;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .ft *,
   .ft *::before,

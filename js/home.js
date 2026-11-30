@@ -5,96 +5,157 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var clamp = function (v) { return Math.min(1, Math.max(0, v)); };
 
-  /* ---------- mobile menu: Escape, focus trap, closes on link / desktop ---------- */
+  /* ---------- mobile menu ---------- */
   var toggle = document.querySelector('.menu-btn');
   var mnav = document.getElementById('mnav');
-  var mlinks = Array.prototype.slice.call(mnav.querySelectorAll('a'));
+  var mlinks = mnav ? Array.prototype.slice.call(mnav.querySelectorAll('a')) : [];
 
-  function isOpen() { return toggle.getAttribute('aria-expanded') === 'true'; }
+  function isOpen() {
+    return !!toggle && toggle.getAttribute('aria-expanded') === 'true';
+  }
 
   function setMenu(open, returnFocus) {
+    if (!toggle || !mnav) return;
+
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
     mnav.classList.toggle('is-open', open);
     mnav.setAttribute('aria-hidden', String(!open));
     root.classList.toggle('menu-open', open);
+
     if (open) {
-      setTimeout(function () { if (isOpen()) mlinks[0].focus(); }, 60);
+      setTimeout(function () {
+        if (isOpen() && mlinks[0]) mlinks[0].focus();
+      }, 60);
     } else if (returnFocus) {
       toggle.focus();
     }
   }
 
-  toggle.addEventListener('click', function () { setMenu(!isOpen()); });
-  mlinks.forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
+  if (toggle && mnav) {
+    toggle.addEventListener('click', function () {
+      setMenu(!isOpen());
+    });
 
-  document.addEventListener('keydown', function (e) {
-    if (!isOpen()) return;
-    if (e.key === 'Escape') { setMenu(false, true); return; }
-    if (e.key !== 'Tab') return;
-    var items = [toggle].concat(mlinks);
-    var i = items.indexOf(document.activeElement);
-    if (e.shiftKey && i <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
-    else if (!e.shiftKey && (i === -1 || i === items.length - 1)) { e.preventDefault(); items[0].focus(); }
-  });
+    mlinks.forEach(function (a) {
+      a.addEventListener('click', function () {
+        setMenu(false);
+      });
+    });
 
-  window.matchMedia('(min-width: 768px)').addEventListener('change', function (e) {
-    if (e.matches) setMenu(false);
-  });
+    document.addEventListener('keydown', function (e) {
+      if (!isOpen()) return;
 
-  /* ---------- smooth anchors (respects reduced motion) ---------- */
+      if (e.key === 'Escape') {
+        setMenu(false, true);
+        return;
+      }
+
+      if (e.key !== 'Tab') return;
+
+      var items = [toggle].concat(mlinks);
+      var i = items.indexOf(document.activeElement);
+
+      if (e.shiftKey && i <= 0) {
+        e.preventDefault();
+        items[items.length - 1].focus();
+      } else if (!e.shiftKey && (i === -1 || i === items.length - 1)) {
+        e.preventDefault();
+        items[0].focus();
+      }
+    });
+
+    window.matchMedia('(min-width: 768px)').addEventListener('change', function (e) {
+      if (e.matches) setMenu(false);
+    });
+  }
+
+  /* ---------- smooth anchors ---------- */
   document.querySelectorAll('a[href^="#"]').forEach(function (a) {
     a.addEventListener('click', function (e) {
       var id = a.getAttribute('href').slice(1);
       var target = id && document.getElementById(id);
+
       if (!target) return;
+
       e.preventDefault();
-      target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+
+      target.scrollIntoView({
+        behavior: reduce ? 'auto' : 'smooth',
+        block: 'start'
+      });
+
       history.replaceState(null, '', '#' + id);
     });
   });
 
-  /* ---------- scroll reveal (single observer, unobserved after reveal) ---------- */
+  /* ---------- scroll reveal ---------- */
   var revealEls = document.querySelectorAll('.reveal');
+
   if ('IntersectionObserver' in window && !reduce) {
     var io = new IntersectionObserver(function (entries, obs) {
       entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('in'); obs.unobserve(en.target); }
+        if (en.isIntersecting) {
+          en.target.classList.add('in');
+          obs.unobserve(en.target);
+        }
       });
-    }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
-    revealEls.forEach(function (el) { io.observe(el); });
+    }, {
+      threshold: 0.15,
+      rootMargin: '0px 0px -8% 0px'
+    });
+
+    revealEls.forEach(function (el) {
+      io.observe(el);
+    });
   } else {
-    revealEls.forEach(function (el) { el.classList.add('in'); });
+    revealEls.forEach(function (el) {
+      el.classList.add('in');
+    });
   }
 
-  /* ---------- manifesto: words light up with scroll ---------- */
+  /* ---------- manifesto ---------- */
   var wordsEl = document.querySelector('[data-words]');
   var words = [];
+
   if (wordsEl) {
     var parts = wordsEl.textContent.trim().split(/\s+/);
-    wordsEl.innerHTML = parts.map(function (w) { return '<span class="w">' + w + '</span>'; }).join(' ');
+
+    wordsEl.innerHTML = parts.map(function (w) {
+      return '<span class="w">' + w + '</span>';
+    }).join(' ');
+
     words = Array.prototype.slice.call(wordsEl.querySelectorAll('.w'));
   }
 
-  /* ---------- sticky cards: previous card shrinks as the next one arrives ---------- */
-  var stackCards = Array.prototype.slice.call(document.querySelectorAll('.stack-card'));
+  /* ---------- sticky cards ---------- */
+  var stackCards = Array.prototype.slice.call(
+    document.querySelectorAll('.stack-card')
+  );
 
-  /* ---------- process steps: line fills and steps light up ---------- */
+  /* ---------- process steps ---------- */
   var stepsEl = document.querySelector('.steps');
-  var steps = stepsEl ? Array.prototype.slice.call(stepsEl.querySelectorAll('.step')) : [];
+  var steps = stepsEl
+    ? Array.prototype.slice.call(stepsEl.querySelectorAll('.step'))
+    : [];
 
   var ticking = false;
+
   function paint() {
     ticking = false;
+
     var vh = window.innerHeight;
 
     if (wordsEl && words.length) {
       if (reduce) {
-        words.forEach(function (s) { s.style.opacity = '1'; });
+        words.forEach(function (s) {
+          s.style.opacity = '1';
+        });
       } else {
         var r = wordsEl.getBoundingClientRect();
         var p = clamp((vh * 0.85 - r.top) / (r.height + vh * 0.5));
         var n = words.length;
+
         for (var i = 0; i < n; i++) {
           var t = clamp((p * (n + 3) - i) / 3);
           words[i].style.opacity = (0.18 + 0.82 * t).toFixed(3);
@@ -106,41 +167,57 @@
       stackCards.forEach(function (card, i) {
         var next = stackCards[i + 1];
         if (!next) return;
+
         var stickyTop = parseFloat(getComputedStyle(next).top) || 0;
-        var t = clamp(1 - (next.getBoundingClientRect().top - stickyTop) / (vh * 0.6));
+
+        var t = clamp(
+          1 - (next.getBoundingClientRect().top - stickyTop) / (vh * 0.6)
+        );
+
         card.style.transform = 'scale(' + (1 - 0.05 * t).toFixed(4) + ')';
         card.style.filter = 'brightness(' + (1 - 0.25 * t).toFixed(3) + ')';
       });
     }
 
-    /* navbar: dark bar once the hero has scrolled past the header */
+    /* navbar */
     var navEl = document.querySelector('.nav');
     var heroEl = document.querySelector('.hero');
+
     if (navEl) {
       var past = heroEl
         ? heroEl.getBoundingClientRect().bottom <= navEl.getBoundingClientRect().bottom
         : window.scrollY > 0;
+
       navEl.classList.toggle('is-scrolled', past);
     }
 
     if (stepsEl) {
       var sr = stepsEl.getBoundingClientRect();
       var sp = clamp((vh * 0.7 - sr.top) / sr.height);
+
       stepsEl.style.setProperty('--p', sp.toFixed(3));
+
       steps.forEach(function (s) {
-        s.classList.toggle('on', reduce || s.getBoundingClientRect().top < vh * 0.7);
+        s.classList.toggle(
+          'on',
+          reduce || s.getBoundingClientRect().top < vh * 0.7
+        );
       });
     }
   }
 
   function requestPaint() {
-    if (!ticking) { ticking = true; window.requestAnimationFrame(paint); }
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(paint);
+    }
   }
+
   window.addEventListener('scroll', requestPaint, { passive: true });
   window.addEventListener('resize', requestPaint);
+
   paint();
 
-  
   /* ---------- dynamic properties and filters ---------- */
 
   var grid = document.getElementById('destaques-grid');
@@ -167,11 +244,18 @@
   function getKind(property) {
     var type = String(property.tipo || '').toLowerCase();
 
-    if (type.includes('aluguel') || type.includes('locação') || type.includes('locacao')) {
+    if (
+      type.includes('aluguel') ||
+      type.includes('locação') ||
+      type.includes('locacao')
+    ) {
       return 'alugar';
     }
 
-    if (type.includes('lançamento') || type.includes('lancamento')) {
+    if (
+      type.includes('lançamento') ||
+      type.includes('lancamento')
+    ) {
       return 'lancamento';
     }
 
@@ -185,7 +269,11 @@
       image = property.fotos[0];
     }
 
-    if (!image && Array.isArray(property.fotosGerenciadas) && property.fotosGerenciadas.length) {
+    if (
+      !image &&
+      Array.isArray(property.fotosGerenciadas) &&
+      property.fotosGerenciadas.length
+    ) {
       image = property.fotosGerenciadas[0];
     }
 
@@ -209,7 +297,10 @@
       return 'Consulte o valor';
     }
 
-    if (typeof price === 'number' || /^\d+([.,]\d+)?$/.test(String(price).trim())) {
+    if (
+      typeof price === 'number' ||
+      /^\d+([.,]\d+)?$/.test(String(price).trim())
+    ) {
       var value = Number(String(price).replace(',', '.'));
 
       if (Number.isFinite(value)) {
@@ -224,55 +315,106 @@
     return String(price);
   }
 
+  /* ---------- property card ---------- */
+
   function createCard(property) {
     var kind = getKind(property);
     var image = getImage(property);
-    var location = [property.localizacao, property.cidade, property.estado]
-      .filter(Boolean)
-      .join(', ');
+
+    var location = [
+      property.localizacao,
+      property.cidade,
+      property.estado
+    ].filter(Boolean).join(', ');
 
     var specs = [];
 
-    if (property.area) specs.push(escapeHTML(property.area) + ' m²');
-    if (property.quartos) specs.push(escapeHTML(property.quartos) + ' quartos');
-    if (property.banheiros) specs.push(escapeHTML(property.banheiros) + ' banheiros');
-    if (property.vagas) specs.push(escapeHTML(property.vagas) + ' vagas');
+    if (property.area) {
+      specs.push(escapeHTML(property.area) + ' m²');
+    }
+
+    if (property.quartos) {
+      specs.push(escapeHTML(property.quartos) + ' quartos');
+    }
+
+    if (property.banheiros) {
+      specs.push(escapeHTML(property.banheiros) + ' banheiros');
+    }
+
+    if (property.vagas) {
+      specs.push(escapeHTML(property.vagas) + ' vagas');
+    }
 
     var card = document.createElement('article');
+
     card.className = 'prop-item reveal in';
     card.dataset.kind = kind;
 
     card.innerHTML =
       '<a class="prop" href="imovel-detalhado.html?id=' +
         encodeURIComponent(property.id) + '">' +
+
         '<div class="prop-media">' +
+
           (image
-            ? '<img src="' + escapeHTML(image) + '" alt="' +
-              escapeHTML(property.titulo || 'Imóvel') +
-              '" loading="lazy">' 
+            ? '<img src="' + escapeHTML(image) +
+              '" alt="' + escapeHTML(property.titulo || 'Imóvel') +
+              '" loading="lazy">'
             : '<div class="prop-image-placeholder">Imagem indisponível</div>') +
-          '<span class="tag">' + escapeHTML(property.tipo || 'Imóvel') + '</span>' +
+
+          '<span class="tag">' +
+            escapeHTML(property.tipo || 'Imóvel') +
+          '</span>' +
+
         '</div>' +
+
         '<div class="prop-body">' +
-          '<p class="prop-loc">' + escapeHTML(location || 'Localização não informada') + '</p>' +
-          '<h3>' + escapeHTML(property.titulo || 'Imóvel sem título') + '</h3>' +
-          '<div class="specs">' + specs.join(' · ') + '</div>' +
-          '<div class="prop-foot">' +
-            '<span class="price">' + escapeHTML(formatPrice(property.preco)) + '</span>' +
-            '<span class="arrow" aria-hidden="true">↗</span>' +
+
+          '<p class="prop-loc">' +
+            escapeHTML(location || 'Localização não informada') +
+          '</p>' +
+
+          '<h3>' +
+            escapeHTML(property.titulo || 'Imóvel sem título') +
+          '</h3>' +
+
+          '<div class="specs">' +
+            specs.join(' · ') +
           '</div>' +
+
+          '<div class="prop-foot">' +
+
+            '<span class="price">' +
+              escapeHTML(formatPrice(property.preco)) +
+            '</span>' +
+
+            '<span class="arrow" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" focusable="false">' +
+                '<path d="M5 12h14"></path>' +
+                '<path d="m12 5 7 7-7 7"></path>' +
+              '</svg>' +
+            '</span>' +
+
+          '</div>' +
+
         '</div>' +
+
       '</a>';
 
     return card;
   }
+
+  /* ---------- filters ---------- */
 
   function applyFilter(kind) {
     activeFilter = kind;
 
     if (chipsContainer) {
       chipsContainer.querySelectorAll('.chip').forEach(function (chip) {
-        chip.setAttribute('aria-pressed', String(chip.dataset.filter === kind));
+        chip.setAttribute(
+          'aria-pressed',
+          String(chip.dataset.filter === kind)
+        );
       });
     }
 
@@ -310,6 +452,8 @@
     });
   }
 
+  /* ---------- render properties ---------- */
+
   function renderProperties(data) {
     if (!grid) return;
 
@@ -328,8 +472,11 @@
     grid.innerHTML = '';
 
     if (!properties.length) {
-      grid.innerHTML = '<p class="grid-status">Nenhum imóvel em destaque no momento.</p>';
+      grid.innerHTML =
+        '<p class="grid-status">Nenhum imóvel em destaque no momento.</p>';
+
       if (chipsContainer) chipsContainer.hidden = true;
+
       return;
     }
 
@@ -341,40 +488,50 @@
     applyFilter(activeFilter);
   }
 
+  /* ---------- load highlights ---------- */
+
   async function loadHighlights() {
     if (!grid) return;
 
     if (!apiBase) {
-      grid.innerHTML = '<p class="grid-status">Endereço da API não configurado.</p>';
+      grid.innerHTML =
+        '<p class="grid-status">Endereço da API não configurado.</p>';
+
       console.error('ARINO_API_URL não foi definido em js/config.js.');
       return;
     }
 
-    grid.innerHTML = '<p class="grid-status">Carregando imóveis em destaque...</p>';
+    grid.innerHTML =
+      '<p class="grid-status">Carregando imóveis em destaque...</p>';
 
     try {
-      var response = await fetch(apiBase + '/api/imoveis/destaques', {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json'
+      var response = await fetch(
+        apiBase + '/api/imoveis/destaques',
+        {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json'
+          }
         }
-      });
+      );
 
       if (!response.ok) {
         throw new Error('A API respondeu com HTTP ' + response.status);
       }
 
       var data = await response.json();
+
       renderProperties(data);
 
     } catch (error) {
       console.error('Erro ao carregar imóveis destacados:', error);
+
       grid.innerHTML =
         '<p class="grid-status">Não foi possível carregar os imóveis. Tente novamente mais tarde.</p>';
     }
   }
 
-  /* ---------- search: filter and scroll to listings ---------- */
+  /* ---------- search ---------- */
 
   if (form) {
     form.addEventListener('submit', function (e) {

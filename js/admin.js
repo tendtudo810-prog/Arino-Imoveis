@@ -1,17 +1,21 @@
-
 (() => {
   "use strict";
 
   const API_URL = "http://127.0.0.1:5000";
+  const MAX_PHOTOS = 20;
+  const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
 
   const $ = (id) => document.getElementById(id);
-
   const form = $("propertyForm");
 
   const state = {
     properties: [],
     highlights: [],
+    selectedPhotos: [],
+    existingPhotos: [],
     saving: false,
+    deletingPhotos: new Set(),
+    deletingProperties: new Set(),
   };
 
   const moneyFields = ["preco", "valorCondominio", "valorIptu"];
@@ -35,7 +39,9 @@
     const config = {
       credentials: "include",
       ...options,
-      headers: { ...(options.headers || {}) },
+      headers: {
+        ...(options.headers || {}),
+      },
     };
 
     if (config.body && !(config.body instanceof FormData)) {
@@ -43,7 +49,6 @@
     }
 
     const response = await fetch(`${API_URL}${path}`, config);
-
     const contentType = response.headers.get("content-type") || "";
 
     const data = contentType.includes("application/json")
@@ -132,7 +137,6 @@
         event.preventDefault();
 
         const current = input.dataset.rawDigits || "";
-
         setMoneyValue(input, current + event.key);
         return;
       }
@@ -141,7 +145,6 @@
         event.preventDefault();
 
         const current = input.dataset.rawDigits || "";
-
         setMoneyValue(input, current.slice(0, -1));
         return;
       }
@@ -172,10 +175,7 @@
 
     input.addEventListener("paste", (event) => {
       event.preventDefault();
-
-      const pasted = event.clipboardData.getData("text");
-
-      setMoneyValue(input, pasted);
+      setMoneyValue(input, event.clipboardData.getData("text"));
     });
 
     input.addEventListener("drop", (event) => {
@@ -183,9 +183,7 @@
     });
 
     input.addEventListener("input", () => {
-      const digits = getDigits(input.value);
-
-      setMoneyValue(input, digits);
+      setMoneyValue(input, getDigits(input.value));
     });
   }
 
@@ -256,7 +254,7 @@
       data.categorias,
       "Selecione a categoria",
       ["id_categoria", "id"],
-      ["nome_categoria", "nome", "categoria"]
+      ["nome_categoria", "nome", "categoria"],
     );
 
     setSelectOptions(
@@ -264,15 +262,19 @@
       data.finalidades,
       "Selecione a finalidade",
       ["id_finalidade", "id"],
-      ["nome_finalidade", "nome", "finalidade"]
+      ["nome_finalidade", "nome", "finalidade"],
     );
   }
 
   // ========================================================
-  // IMÓVEIS
+  // NORMALIZAÇÃO DOS IMÓVEIS
   // ========================================================
 
   function normalizeProperty(item) {
+    const rawStatus = String(item.status ?? item.status_imovel ?? "disponivel")
+      .trim()
+      .toLowerCase();
+
     return {
       id: item.id ?? item.id_imovel,
       codigo: item.codigo ?? item.codigo_imovel ?? "",
@@ -281,23 +283,26 @@
       cidade: item.cidade ?? "",
       estado: item.estado ?? "",
       preco: item.preco ?? item.valor_imovel ?? 0,
-      status: String(
-        item.status ?? item.status_imovel ?? "disponivel"
-      ).toLowerCase(),
+      status: rawStatus,
       statusPublicacao: String(
-        item.statusPublicacao ?? item.status_publicacao ?? ""
+        item.statusPublicacao ?? item.status_publicacao ?? "",
       ).toLowerCase(),
       destaque: Boolean(item.destaque),
       raw: item,
     };
   }
 
+  function isSold(property) {
+    return property.status === "vendido";
+  }
+
+  // ========================================================
+  // CARREGAR IMÓVEIS
+  // ========================================================
+
   async function loadProperties() {
     const data = await request("/api/admin/imoveis");
-
-    const items = Array.isArray(data)
-      ? data
-      : data.imoveis || [];
+    const items = Array.isArray(data) ? data : data.imoveis || [];
 
     state.properties = items.map(normalizeProperty);
 
@@ -305,6 +310,110 @@
     updateStats();
     populateHighlightCandidates();
   }
+
+  // ========================================================
+  // EXCLUIR IMÓVEL
+  // ========================================================
+
+  async function deleteProperty(property, button) {
+    const propertyId = property.id ?? property.id_imovel;
+
+    if (!propertyId) {
+      showMessage(
+        $("listMessage"),
+        "Não foi possível identificar o imóvel.",
+        true,
+      );
+      return;
+    }
+
+    const key = String(propertyId);
+
+    if (state.deletingProperties.has(key)) return;
+
+    const confirmed = window.confirm(
+      `Deseja realmente excluir o imóvel "${property.titulo ?? property.titulo_imovel}"?\n\nEssa ação removerá o anúncio, suas fotografias e sua posição nos destaques. Não será possível desfazê-la.`,
+    );
+
+    if (!confirmed) return;
+
+    state.deletingProperties.add(key);
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = "...";
+    }
+
+    showMessage($("listMessage"), "Excluindo imóvel...");
+
+    try {
+      const result = await request(
+        `/api/imoveis/${encodeURIComponent(propertyId)}`,
+        { method: "DELETE" },
+      );
+
+      if (String(valueOf("propertyId")) === key) {
+        resetForm();
+      }
+
+      await Promise.all([loadProperties(), loadHighlights()]);
+
+      showMessage(
+        $("listMessage"),
+        result.mensagem || "Imóvel excluído com sucesso.",
+      );
+    } catch (error) {
+      showMessage(
+        $("listMessage"),
+        error.message || "Não foi possível excluir o imóvel.",
+        true,
+      );
+
+      if (button) {
+        button.disabled = false;
+        button.textContent = "🗑";
+      }
+    } finally {
+      state.deletingProperties.delete(key);
+    }
+  }
+
+  // ========================================================
+  // INDICADOR DE VENDA
+  // ========================================================
+
+  function createStatusIndicator(property) {
+    const sold = isSold(property);
+    const indicator = document.createElement("span");
+
+    indicator.className = sold
+      ? "property-status-indicator sold"
+      : "property-status-indicator available";
+
+    indicator.title = sold ? "Imóvel vendido" : "Imóvel disponível";
+    indicator.setAttribute("role", "img");
+    indicator.setAttribute("aria-label", indicator.title);
+
+    Object.assign(indicator.style, {
+      display: "inline-block",
+      width: "10px",
+      height: "10px",
+      minWidth: "10px",
+      borderRadius: "50%",
+      marginRight: "9px",
+      verticalAlign: "middle",
+      backgroundColor: sold ? "#ef4444" : "#22c55e",
+      boxShadow: sold
+        ? "0 0 0 3px rgba(239, 68, 68, 0.13)"
+        : "0 0 0 3px rgba(34, 197, 94, 0.13)",
+    });
+
+    return indicator;
+  }
+
+  // ========================================================
+  // RENDERIZAR IMÓVEIS
+  // ========================================================
 
   function renderProperties() {
     const list = $("propertyList");
@@ -320,7 +429,7 @@
 
     showMessage(
       $("listMessage"),
-      `${state.properties.length} imóvel(is) carregado(s).`
+      `${state.properties.length} imóvel(is) carregado(s).`,
     );
 
     state.properties.forEach((property) => {
@@ -331,10 +440,13 @@
       info.className = "property-info";
 
       const title = document.createElement("strong");
-      title.textContent = property.titulo;
+
+      title.append(
+        createStatusIndicator(property),
+        document.createTextNode(property.titulo),
+      );
 
       const details = document.createElement("span");
-
       details.textContent =
         `${property.codigo} • ${property.tipo} • ` +
         `${property.cidade}/${property.estado}`;
@@ -348,21 +460,52 @@
       actions.className = "property-actions";
 
       const edit = document.createElement("button");
-
       edit.type = "button";
       edit.className = "secondary-button";
       edit.textContent = "Editar";
 
-      edit.addEventListener("click", () => {
+      edit.addEventListener("click", (event) => {
+        event.preventDefault();
         fillForm(property.raw);
       });
 
-      actions.append(edit);
-      card.append(info, actions);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "delete-property-button";
+      remove.textContent = "🗑";
+      remove.title = "Excluir imóvel";
+      remove.setAttribute("aria-label", `Excluir imóvel ${property.titulo}`);
 
+      Object.assign(remove.style, {
+        cursor: "pointer",
+        border: "1px solid rgba(239, 68, 68, 0.35)",
+        background: "rgba(239, 68, 68, 0.10)",
+        color: "#ef4444",
+        borderRadius: "8px",
+        width: "38px",
+        height: "38px",
+        fontSize: "17px",
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: "0",
+      });
+
+      remove.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        deleteProperty(property, remove);
+      });
+
+      actions.append(edit, remove);
+      card.append(info, actions);
       list.append(card);
     });
   }
+
+  // ========================================================
+  // ESTATÍSTICAS
+  // ========================================================
 
   function updateStats() {
     if ($("totalProperties")) {
@@ -370,22 +513,19 @@
     }
 
     if ($("featuredProperties")) {
-      $("featuredProperties").textContent =
-        state.properties.filter((property) => property.destaque).length;
+      $("featuredProperties").textContent = state.properties.filter(
+        (property) => property.destaque,
+      ).length;
     }
 
     if ($("soldProperties")) {
-      $("soldProperties").textContent =
-        state.properties.filter(
-          (property) => property.status === "vendido"
-        ).length;
+      $("soldProperties").textContent = state.properties.filter(isSold).length;
     }
 
     if ($("availableProperties")) {
-      $("availableProperties").textContent =
-        state.properties.filter(
-          (property) => property.status === "disponivel"
-        ).length;
+      $("availableProperties").textContent = state.properties.filter(
+        (property) => property.status === "disponivel",
+      ).length;
     }
   }
 
@@ -394,11 +534,9 @@
   // ========================================================
 
   async function loadHighlights() {
-    const data = await request("/api/Imoveis/destaques");
+    const data = await request("/api/imoveis/destaques");
 
-    state.highlights = Array.isArray(data)
-      ? data
-      : data.destaques || [];
+    state.highlights = Array.isArray(data) ? data : data.destaques || [];
 
     renderHighlights();
     populateHighlightCandidates();
@@ -414,7 +552,7 @@
     const highlightedIds = new Set(
       state.highlights
         .map((item) => Number(item.id_imovel ?? item.id))
-        .filter((id) => Number.isInteger(id) && id > 0)
+        .filter((id) => Number.isInteger(id) && id > 0),
     );
 
     const candidates = state.properties.filter((property) => {
@@ -426,16 +564,14 @@
       );
     });
 
-    select.replaceChildren(
-      new Option("Selecione um imóvel", "")
-    );
+    select.replaceChildren(new Option("Selecione um imóvel", ""));
 
     candidates.forEach((property) => {
       select.add(
         new Option(
           `${property.codigo} — ${property.titulo}`,
-          String(property.id)
-        )
+          String(property.id),
+        ),
       );
     });
 
@@ -450,7 +586,7 @@
     container.replaceChildren();
 
     const occupied = state.highlights.filter(
-      (item) => item && (item.id ?? item.id_imovel) != null
+      (item) => item && (item.id ?? item.id_imovel) != null,
     );
 
     if ($("featuredCount")) {
@@ -461,7 +597,7 @@
       showMessage(
         $("featuredMessage"),
         "Não foi possível carregar os espaços de destaque.",
-        true
+        true,
       );
       return;
     }
@@ -470,23 +606,19 @@
       $("featuredMessage"),
       occupied.length
         ? "Posições de destaque carregadas."
-        : "Os seis espaços de destaque estão vazios."
+        : "Os seis espaços de destaque estão vazios.",
     );
 
     const currentSelect = $("highlightCurrent");
 
     if (currentSelect) {
-      currentSelect.replaceChildren(
-        new Option("Selecione um destaque", "")
-      );
+      currentSelect.replaceChildren(new Option("Selecione um destaque", ""));
     }
 
     state.highlights.forEach((item, index) => {
-      const position =
-        item.posicao ?? item.posicao_destaque ?? index + 1;
+      const position = item.posicao ?? item.posicao_destaque ?? index + 1;
 
       const id = item.id ?? item.id_imovel;
-
       const titleText =
         item.titulo || item.titulo_imovel || "Espaço disponível";
 
@@ -494,7 +626,6 @@
       row.className = "feature-item";
 
       const label = document.createElement("span");
-
       label.textContent = `${position}. ${titleText}`;
 
       row.append(label);
@@ -502,10 +633,7 @@
 
       if (currentSelect && id != null) {
         currentSelect.add(
-          new Option(
-            `${position}. ${titleText}`,
-            String(position)
-          )
+          new Option(`${position}. ${titleText}`, String(position)),
         );
       }
     });
@@ -522,7 +650,7 @@
       showMessage(
         $("featuredMessage"),
         "Selecione um imóvel para adicionar aos destaques.",
-        true
+        true,
       );
       return;
     }
@@ -530,27 +658,22 @@
     try {
       const result = await request("/api/admin/destaques", {
         method: "POST",
-        body: JSON.stringify({
-          id_imovel: idImovel,
-        }),
+        body: JSON.stringify({ id_imovel: idImovel }),
       });
 
       $("highlightCandidate").value = "";
 
-      await Promise.all([
-        loadProperties(),
-        loadHighlights(),
-      ]);
+      await Promise.all([loadProperties(), loadHighlights()]);
 
       showMessage(
         $("featuredMessage"),
-        result.mensagem || "Imóvel adicionado aos destaques."
+        result.mensagem || "Imóvel adicionado aos destaques.",
       );
     } catch (error) {
       showMessage(
         $("featuredMessage"),
         error.message || "Não foi possível adicionar o destaque.",
-        true
+        true,
       );
     }
   }
@@ -567,77 +690,63 @@
       showMessage(
         $("featuredMessage"),
         "Selecione o destaque que deseja substituir.",
-        true
+        true,
       );
       return;
     }
 
     if (!Number.isInteger(idNovo) || idNovo <= 0) {
-      showMessage(
-        $("featuredMessage"),
-        "Selecione o novo imóvel.",
-        true
-      );
+      showMessage($("featuredMessage"), "Selecione o novo imóvel.", true);
       return;
     }
 
-    const currentHighlight = state.highlights.find((item) => {
-      return Number(
-        item.posicao ?? item.posicao_destaque
-      ) === position;
-    });
+    const currentHighlight = state.highlights.find(
+      (item) => Number(item.posicao ?? item.posicao_destaque) === position,
+    );
 
     if (!currentHighlight) {
       showMessage(
         $("featuredMessage"),
         "Não foi possível localizar o destaque selecionado.",
-        true
+        true,
       );
       return;
     }
 
-    const idAtual = Number(
-      currentHighlight.id_imovel ?? currentHighlight.id
-    );
+    const idAtual = Number(currentHighlight.id_imovel ?? currentHighlight.id);
 
     if (!Number.isInteger(idAtual) || idAtual <= 0) {
       showMessage(
         $("featuredMessage"),
         "O destaque selecionado está vazio.",
-        true
+        true,
       );
       return;
     }
 
     try {
-      const result = await request(
-        "/api/admin/destaques/trocar",
-        {
-          method: "PUT",
-          body: JSON.stringify({
-            id_imovel_atual: idAtual,
-            id_imovel_novo: idNovo,
-          }),
-        }
-      );
+      const result = await request("/api/admin/destaques/trocar", {
+        method: "PUT",
+        body: JSON.stringify({
+          id_imovel_atual: idAtual,
+          id_imovel_novo: idNovo,
+        }),
+      });
 
       $("highlightCurrent").value = "";
       $("highlightCandidate").value = "";
 
-      await Promise.all([
-        loadProperties(),
-        loadHighlights(),
-      ]);
+      await Promise.all([loadProperties(), loadHighlights()]);
 
       showMessage(
         $("featuredMessage"),
-        result.mensagem || "Destaque substituído com sucesso."
+        result.mensagem || "Destaque substituído com sucesso.",
       );
     } catch (error) {
       showMessage(
         $("featuredMessage"),
         error.message || "Não foi possível trocar o destaque.",
-        true
+        true,
       );
     }
   }
@@ -680,13 +789,235 @@
       statusPublicacao: valueOf("statusPublicacao"),
 
       destaque: $("destaque")?.checked === true,
-
-      aceitaFinanciamento:
-        $("aceitaFinanciamento")?.checked === true,
-
-      aceitaPermuta:
-        $("aceitaPermuta")?.checked === true,
+      aceitaFinanciamento: $("aceitaFinanciamento")?.checked === true,
+      aceitaPermuta: $("aceitaPermuta")?.checked === true,
     };
+  }
+
+  // ========================================================
+  // FOTOGRAFIAS: URL E IDENTIFICADOR
+  // ========================================================
+
+  function getPhotoUrl(photo) {
+    if (typeof photo === "string") return photo;
+
+    if (!photo || typeof photo !== "object") return "";
+
+    return (
+      photo.url ||
+      photo.caminho_publico ||
+      photo.caminho_publico_imagem ||
+      photo.imagemPrincipal ||
+      photo.imagem_principal ||
+      photo.imagem ||
+      photo.caminho_armazenamento ||
+      photo.caminho ||
+      ""
+    );
+  }
+
+  function getPhotoId(photo) {
+    if (!photo || typeof photo !== "object") return null;
+
+    return photo.id_midia ?? photo.id ?? null;
+  }
+
+  // ========================================================
+  // REMOVER FOTO NOVA DA SELEÇÃO
+  // ========================================================
+
+  function createPhotoElement(file) {
+    const item = document.createElement("div");
+    item.className = "photo-preview-item new-photo";
+
+    const image = document.createElement("img");
+    image.alt = file.name;
+    image.loading = "lazy";
+
+    const objectUrl = URL.createObjectURL(file);
+    image.src = objectUrl;
+
+    image.addEventListener("load", () => URL.revokeObjectURL(objectUrl), {
+      once: true,
+    });
+
+    image.addEventListener("error", () => URL.revokeObjectURL(objectUrl), {
+      once: true,
+    });
+
+    const details = document.createElement("div");
+    details.className = "photo-preview-details";
+
+    const name = document.createElement("span");
+    name.textContent = file.name;
+
+    const size = document.createElement("small");
+    size.textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "photo-remove-x";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Remover ${file.name}`);
+    remove.title = "Remover fotografia da seleção";
+
+    remove.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      state.selectedPhotos = state.selectedPhotos.filter(
+        (selectedFile) => selectedFile !== file,
+      );
+
+      renderPhotoPreview();
+
+      showMessage($("formMessage"), "Fotografia removida da seleção.");
+    });
+
+    details.append(name, size);
+    item.append(image, details, remove);
+
+    return item;
+  }
+
+  // ========================================================
+  // REMOVER FOTO JÁ CADASTRADA
+  // ========================================================
+
+  async function deleteExistingPhoto(photo, button) {
+    console.log("DELETE PHOTO: função executada");
+    const photoId = getPhotoId(photo);
+    const propertyId = valueOf("propertyId");
+
+    window.addEventListener("beforeunload", () => {
+      console.trace("A página está sendo descarregada!");
+    });
+
+    if (!photoId || !propertyId) {
+      showMessage(
+        $("formMessage"),
+        "Não foi possível identificar a fotografia ou o imóvel.",
+        true,
+      );
+      return;
+    }
+
+    const key = String(photoId);
+
+    if (state.deletingPhotos.has(key)) return;
+
+    const confirmed = window.confirm(
+      "Deseja realmente remover esta fotografia do anúncio? Essa ação não poderá ser desfeita.",
+    );
+
+    if (!confirmed) return;
+
+    state.deletingPhotos.add(key);
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = "...";
+    }
+
+    showMessage($("formMessage"), "Removendo fotografia...");
+
+    try {
+      await request(
+        `/api/imoveis/${encodeURIComponent(propertyId)}/midias/${encodeURIComponent(photoId)}`,
+        { method: "DELETE" },
+      );
+
+      console.log("DELETE PHOTO: requisição concluída");
+
+      state.existingPhotos = state.existingPhotos.filter(
+        (item) => String(getPhotoId(item)) !== key,
+      );
+
+      renderPhotoPreview();
+
+      showMessage(
+        $("formMessage"),
+        "Fotografia removida do anúncio com sucesso.",
+      );
+    } catch (error) {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "×";
+      }
+
+      showMessage(
+        $("formMessage"),
+        error.message || "Não foi possível remover a fotografia.",
+        true,
+      );
+    } finally {
+      state.deletingPhotos.delete(key);
+    }
+  }
+
+  // ========================================================
+  // RENDERIZAR FOTOGRAFIAS
+  // ========================================================
+
+  function renderPhotoPreview() {
+    const preview = $("photoPreview");
+
+    if (!preview) return;
+
+    preview.replaceChildren();
+
+    state.existingPhotos.forEach((photo, index) => {
+      const url = getPhotoUrl(photo);
+
+      if (!url) return;
+
+      const item = document.createElement("div");
+      item.className = "photo-preview-item existing-photo";
+
+      const image = document.createElement("img");
+      image.src = url;
+      image.alt = `Fotografia cadastrada ${index + 1}`;
+      image.loading = "lazy";
+
+      const details = document.createElement("div");
+      details.className = "photo-preview-details";
+
+      const label = document.createElement("span");
+      label.textContent =
+        photo.imagem_principal || photo.imagemPrincipal
+          ? "Foto principal"
+          : "Já cadastrada";
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "photo-remove-x";
+      remove.textContent = "×";
+      remove.title = "Excluir fotografia cadastrada";
+      remove.setAttribute(
+        "aria-label",
+        `Excluir fotografia cadastrada ${index + 1}`,
+      );
+
+      remove.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        deleteExistingPhoto(photo, remove);
+      });
+
+      details.append(label);
+      item.append(image, details, remove);
+      preview.append(item);
+    });
+
+    state.selectedPhotos.forEach((file) => {
+      preview.append(createPhotoElement(file));
+    });
+
+    const total = state.existingPhotos.length + state.selectedPhotos.length;
+
+    if ($("photoCount")) {
+      $("photoCount").textContent = `${total} de ${MAX_PHOTOS} fotografias`;
+    }
   }
 
   // ========================================================
@@ -733,57 +1064,45 @@
     set("vagas", "vagas");
 
     set("status", "status", "status_imovel");
-    set(
-      "statusPublicacao",
-      "statusPublicacao",
-      "status_publicacao"
-    );
+    set("statusPublicacao", "statusPublicacao", "status_publicacao");
 
-    setMoneyValue(
-      $("preco"),
-      Number(p.preco ?? p.valor_imovel ?? 0)
-    );
+    setMoneyValue($("preco"), Number(p.preco ?? p.valor_imovel ?? 0));
 
     setMoneyValue(
       $("valorCondominio"),
-      Number(p.valorCondominio ?? p.valor_condominio ?? 0)
+      Number(p.valorCondominio ?? p.valor_condominio ?? 0),
     );
 
-    setMoneyValue(
-      $("valorIptu"),
-      Number(p.valorIptu ?? p.valor_iptu ?? 0)
-    );
+    setMoneyValue($("valorIptu"), Number(p.valorIptu ?? p.valor_iptu ?? 0));
 
     if ($("aceitaFinanciamento")) {
       $("aceitaFinanciamento").checked = Boolean(
-        p.aceitaFinanciamento ?? p.aceita_financiamento
+        p.aceitaFinanciamento ?? p.aceita_financiamento,
       );
     }
 
     if ($("aceitaPermuta")) {
-      $("aceitaPermuta").checked = Boolean(
-        p.aceitaPermuta ?? p.aceita_permuta
-      );
+      $("aceitaPermuta").checked = Boolean(p.aceitaPermuta ?? p.aceita_permuta);
     }
 
     if ($("destaque")) {
       $("destaque").checked = Boolean(p.destaque);
     }
 
-    const photos = p.fotos || p.midias || [];
+    state.selectedPhotos = [];
+    state.deletingPhotos.clear();
 
-    if ($("fotos")) {
-      $("fotos").value = Array.isArray(photos)
-        ? photos
-            .map((photo) =>
-              typeof photo === "string"
-                ? photo
-                : photo.caminho || photo.url || ""
-            )
-            .filter(Boolean)
-            .join("\n")
-        : "";
+    if ($("fotosUpload")) {
+      $("fotosUpload").value = "";
     }
+
+    state.existingPhotos = Array.isArray(p.fotos)
+      ? p.fotos
+      : Array.isArray(p.midias)
+        ? p.midias
+        : [];
+
+    renderPhotoPreview();
 
     if ($("formTitle")) {
       $("formTitle").textContent = "Editar imóvel";
@@ -806,32 +1125,101 @@
 
     if ($("propertyId")) $("propertyId").value = "";
     if ($("codigo")) $("codigo").value = "";
-
     if ($("pais")) $("pais").value = "Brasil";
 
     setMoneyValue($("preco"), "");
     setMoneyValue($("valorCondominio"), "0");
     setMoneyValue($("valorIptu"), "0");
 
-    if ($("destaque")) {
-      $("destaque").checked = false;
-    }
-
+    if ($("destaque")) $("destaque").checked = false;
     if ($("aceitaFinanciamento")) {
       $("aceitaFinanciamento").checked = false;
     }
+    if ($("aceitaPermuta")) $("aceitaPermuta").checked = false;
 
-    if ($("aceitaPermuta")) {
-      $("aceitaPermuta").checked = false;
+    state.selectedPhotos = [];
+    state.existingPhotos = [];
+    state.deletingPhotos.clear();
+
+    if ($("fotosUpload")) $("fotosUpload").value = "";
+
+    $("photoPreview")?.replaceChildren();
+
+    if ($("photoCount")) {
+      $("photoCount").textContent = `0 de ${MAX_PHOTOS} fotografias`;
     }
 
     if ($("formTitle")) {
       $("formTitle").textContent = "Novo imóvel";
     }
 
-    $("photoPreview")?.replaceChildren();
-
     showMessage($("formMessage"), "");
+  }
+
+  // ========================================================
+  // IDENTIFICADOR DO IMÓVEL
+  // ========================================================
+
+  function getSavedPropertyId(result, currentId) {
+    const id =
+      currentId ||
+      result?.id_imovel ||
+      result?.imovel?.id_imovel ||
+      result?.imovel?.id ||
+      result?.id;
+
+    const numericId = Number(id);
+
+    return Number.isInteger(numericId) && numericId > 0 ? numericId : null;
+  }
+
+  // ========================================================
+  // VALIDAR FOTOGRAFIAS
+  // ========================================================
+
+  function validatePhotos(files) {
+    const totalPhotos = state.existingPhotos.length + files.length;
+
+    if (totalPhotos > MAX_PHOTOS) {
+      throw new Error(
+        `O limite é de ${MAX_PHOTOS} fotografias por imóvel. Existem ${state.existingPhotos.length} cadastradas e você está tentando adicionar ${files.length}.`,
+      );
+    }
+
+    for (const file of files) {
+      const validExtension = /\.(jpe?g|png|webp)$/i.test(file.name);
+
+      if (!validExtension) {
+        throw new Error(`O arquivo ${file.name} não é JPG, PNG ou WEBP.`);
+      }
+
+      if (file.size > MAX_PHOTO_SIZE) {
+        throw new Error(`A imagem ${file.name} excede o limite de 20 MB.`);
+      }
+
+      if (file.size === 0) {
+        throw new Error(`O arquivo ${file.name} está vazio.`);
+      }
+    }
+  }
+
+  // ========================================================
+  // ENVIAR FOTOGRAFIAS
+  // ========================================================
+
+  async function uploadPhotos(propertyId, files) {
+    if (!files.length) return;
+
+    const formData = new FormData();
+
+    files.forEach((file) => {
+      formData.append("fotos", file);
+    });
+
+    return request(`/api/imoveis/${encodeURIComponent(propertyId)}/midias`, {
+      method: "POST",
+      body: formData,
+    });
   }
 
   // ========================================================
@@ -846,21 +1234,23 @@
     const payload = formPayload();
 
     if (!payload.preco || payload.preco <= 0) {
-      showMessage(
-        $("formMessage"),
-        "Informe um valor de imóvel válido.",
-        true
-      );
+      showMessage($("formMessage"), "Informe um valor de imóvel válido.", true);
 
       $("preco")?.focus();
       return;
     }
 
     const id = valueOf("propertyId");
+    const selectedPhotos = [...state.selectedPhotos];
 
-    const path = id
-      ? `/api/imoveis/${encodeURIComponent(id)}`
-      : "/api/imoveis";
+    try {
+      validatePhotos(selectedPhotos);
+    } catch (error) {
+      showMessage($("formMessage"), error.message, true);
+      return;
+    }
+
+    const path = id ? `/api/imoveis/${encodeURIComponent(id)}` : "/api/imoveis";
 
     const method = id ? "PUT" : "POST";
 
@@ -870,31 +1260,46 @@
 
     if (submit) submit.disabled = true;
 
+    showMessage($("formMessage"), "Salvando imóvel...");
+
     try {
       const result = await request(path, {
         method,
         body: JSON.stringify(payload),
       });
 
-      await Promise.all([
-        loadProperties(),
-        loadHighlights(),
-      ]);
+      const savedId = getSavedPropertyId(result, id);
+
+      if (!savedId) {
+        throw new Error(
+          "A API não retornou o identificador do imóvel. Verifique a resposta da rota de cadastro.",
+        );
+      }
+
+      if (selectedPhotos.length) {
+        showMessage($("formMessage"), "Dados salvos. Enviando fotografias...");
+
+        await uploadPhotos(savedId, selectedPhotos);
+      }
+
+      await Promise.all([loadProperties(), loadHighlights()]);
 
       resetForm();
 
       showMessage(
         $("formMessage"),
-        result.mensagem ||
-          (id
-            ? "Imóvel atualizado com sucesso."
-            : "Imóvel cadastrado com sucesso.")
+        selectedPhotos.length
+          ? "Imóvel salvo e fotografias enviadas com sucesso."
+          : result?.mensagem ||
+              (id
+                ? "Imóvel atualizado com sucesso."
+                : "Imóvel cadastrado com sucesso."),
       );
     } catch (error) {
       showMessage(
         $("formMessage"),
         error.message || "Não foi possível salvar o imóvel.",
-        true
+        true,
       );
     } finally {
       state.saving = false;
@@ -904,45 +1309,55 @@
   }
 
   // ========================================================
-  // FOTOGRAFIAS
+  // CONTROLES DE FOTOGRAFIAS
   // ========================================================
 
   function setupPhotoControls() {
     const input = $("fotosUpload");
 
-    $("addPhotosButton")?.addEventListener("click", () => {
+    $("addPhotosButton")?.addEventListener("click", (event) => {
+      event.preventDefault();
       input?.click();
     });
 
     input?.addEventListener("change", () => {
-      const preview = $("photoPreview");
+      if (!input.files?.length) return;
 
-      if (!preview) return;
+      const newFiles = Array.from(input.files);
+      input.value = "";
 
-      preview.replaceChildren();
+      const existingKeys = new Set(
+        state.selectedPhotos.map(
+          (file) => `${file.name}-${file.size}-${file.lastModified}`,
+        ),
+      );
 
-      Array.from(input.files || []).forEach((file) => {
-        if (file.size > 8 * 1024 * 1024) {
-          showMessage(
-            $("formMessage"),
-            `${file.name} excede o limite de 8 MB.`,
-            true
-          );
-          return;
-        }
+      const uniqueFiles = newFiles.filter((file) => {
+        const key = `${file.name}-${file.size}-${file.lastModified}`;
 
-        const item = document.createElement("span");
-        item.textContent = file.name;
+        if (existingKeys.has(key)) return false;
 
-        preview.append(item);
+        existingKeys.add(key);
+        return true;
       });
 
-      if (input.files.length) {
-        showMessage(
-          $("formMessage"),
-          "Arquivos selecionados. O envio das imagens ainda depende da rota de upload no backend."
-        );
+      const combinedPhotos = [...state.selectedPhotos, ...uniqueFiles];
+
+      try {
+        validatePhotos(combinedPhotos);
+      } catch (error) {
+        showMessage($("formMessage"), error.message, true);
+        return;
       }
+
+      state.selectedPhotos.push(...uniqueFiles);
+
+      renderPhotoPreview();
+
+      showMessage(
+        $("formMessage"),
+        `${state.existingPhotos.length + state.selectedPhotos.length} de ${MAX_PHOTOS} fotografias.`,
+      );
     });
   }
 
@@ -953,7 +1368,8 @@
   function setupEvents() {
     form?.addEventListener("submit", saveProperty);
 
-    $("newPropertyButton")?.addEventListener("click", () => {
+    $("newPropertyButton")?.addEventListener("click", (event) => {
+      event.preventDefault();
       resetForm();
 
       $("formulario")?.scrollIntoView({
@@ -962,24 +1378,32 @@
       });
     });
 
-    $("cancelButton")?.addEventListener("click", resetForm);
+    $("cancelButton")?.addEventListener("click", (event) => {
+      event.preventDefault();
+      resetForm();
+    });
 
-    $("addHighlightButton")?.addEventListener(
-      "click",
-      addHighlight
-    );
+    $("addHighlightButton")?.addEventListener("click", (event) => {
+      event.preventDefault();
+      addHighlight();
+    });
 
-    $("swapHighlightButton")?.addEventListener(
-      "click",
-      swapHighlight
-    );
+    $("swapHighlightButton")?.addEventListener("click", (event) => {
+      event.preventDefault();
+      swapHighlight();
+    });
 
-    $("logoutButton")?.addEventListener("click", async () => {
+    $("logoutButton")?.addEventListener("click", async (event) => {
+      event.preventDefault();
+
       try {
         await request("/api/auth/logout", {
           method: "POST",
         });
-      } catch (_) {}
+      } catch (_) {
+        // Continua o redirecionamento mesmo
+        // se a sessão já estiver encerrada.
+      }
 
       window.location.href = "entrar.html";
     });
@@ -1000,24 +1424,25 @@
       await loadHighlights();
 
       if ($("apiStatus")) {
-        $("apiStatus").textContent =
-          "Conectada — painel carregado.";
+        $("apiStatus").textContent = "Conectada — painel carregado.";
       }
 
       if ($("adminEmail")) {
-        $("adminEmail").textContent =
-          "Administrador autenticado";
+        $("adminEmail").textContent = "Administrador autenticado";
+      }
+
+      if ($("photoCount")) {
+        $("photoCount").textContent = `0 de ${MAX_PHOTOS} fotografias`;
       }
     } catch (error) {
       if ($("apiStatus")) {
-        $("apiStatus").textContent =
-          "Falha ao carregar o painel.";
+        $("apiStatus").textContent = "Falha ao carregar o painel.";
       }
 
       showMessage(
         $("listMessage"),
         error.message || "Erro ao conectar com a API.",
-        true
+        true,
       );
     }
   }

@@ -9,6 +9,9 @@ from app.routes.auth import auth_bp
 
 def create_app():
     app = Flask(__name__)
+    
+    # Limite total de envio: 410 MB
+    app.config["MAX_CONTENT_LENGTH"] = 410 * 1024 * 1024
 
     # Permite a comunicação com o frontend e o envio de cookies
     CORS(
