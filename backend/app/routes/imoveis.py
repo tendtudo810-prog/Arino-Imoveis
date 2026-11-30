@@ -516,6 +516,173 @@ def listar_imoveis_administrativos():
 # LISTAGEM PÚBLICA DOS DESTAQUES
 # ==========================================================
 
+@imoveis_bp.route("/imoveis", methods=["GET"])
+def listar_imoveis_publicos():
+    """Lista imóveis publicados e disponíveis para consulta pública."""
+    try:
+        page = min(max(int(request.args.get("page", 1)), 1), 1000000)
+        per_page = min(max(int(request.args.get("per_page", 12)), 1), 50)
+    except (TypeError, ValueError):
+        return jsonify({"erro": "Parâmetros de paginação inválidos."}), 400
+
+    filtros = [
+        "i.status_imovel = %s",
+        "i.status_publicacao = %s"
+    ]
+    parametros = ["disponivel", "publicado"]
+
+    finalidade = request.args.get("finalidade", "").strip()
+    if finalidade:
+        if finalidade.isdigit():
+            filtros.append("f.id_finalidade = %s")
+            parametros.append(int(finalidade))
+        else:
+            filtros.append("f.nome_finalidade = %s")
+            parametros.append(finalidade)
+
+    categoria = request.args.get("categoria", "").strip()
+    if categoria:
+        if categoria.isdigit():
+            filtros.append("c.id_categoria = %s")
+            parametros.append(int(categoria))
+        else:
+            filtros.append("c.nome_categoria = %s")
+            parametros.append(categoria)
+
+    cidade = request.args.get("cidade", "").strip()
+    if cidade:
+        filtros.append("e.cidade LIKE %s")
+        parametros.append(f"%{cidade}%")
+
+    precos = {}
+    for nome_parametro, operador in (
+        ("preco_min", ">="),
+        ("preco_max", "<=")
+    ):
+        valor = request.args.get(nome_parametro, "").strip()
+        if valor:
+            try:
+                preco = Decimal(valor)
+                if not preco.is_finite() or preco < 0:
+                    raise ValueError
+            except (InvalidOperation, ValueError):
+                return jsonify({"erro": f"Filtro {nome_parametro} inválido."}), 400
+            precos[nome_parametro] = preco
+            filtros.append(f"i.valor_imovel {operador} %s")
+            parametros.append(preco)
+
+    if (
+        "preco_min" in precos
+        and "preco_max" in precos
+        and precos["preco_min"] > precos["preco_max"]
+    ):
+        return jsonify({
+            "erro": "O preço mínimo não pode ser maior que o preço máximo."
+        }), 400
+
+    quartos = request.args.get("quartos", "").strip()
+    if quartos:
+        try:
+            quantidade_quartos = int(quartos)
+            if quantidade_quartos < 0:
+                raise ValueError
+        except ValueError:
+            return jsonify({"erro": "Filtro quartos inválido."}), 400
+        filtros.append("i.quartos >= %s")
+        parametros.append(quantidade_quartos)
+
+    where_sql = " AND ".join(filtros)
+    offset = (page - 1) * per_page
+    conexao = conectar()
+
+    if conexao is None:
+        return jsonify({"erro": "Não foi possível conectar ao banco de dados."}), 500
+
+    cursor = None
+    try:
+        cursor = conexao.cursor(dictionary=True)
+        cursor.execute(f"""
+            SELECT COUNT(*) AS total
+            FROM tbl_imoveis i
+            LEFT JOIN tbl_categorias_imoveis c
+                ON c.id_categoria = i.id_categoria
+            LEFT JOIN tbl_finalidades_imoveis f
+                ON f.id_finalidade = i.id_finalidade
+            LEFT JOIN tbl_enderecos e
+                ON e.id_endereco = i.id_endereco
+            WHERE {where_sql}
+        """, tuple(parametros))
+        total = cursor.fetchone()["total"]
+
+        cursor.execute(f"""
+            SELECT
+                i.id_imovel AS id,
+                i.codigo_imovel AS codigo,
+                i.titulo_imovel AS titulo,
+                i.valor_imovel AS preco,
+                c.nome_categoria AS tipo,
+                f.nome_finalidade AS finalidade,
+                e.cidade,
+                e.estado,
+                e.bairro,
+                (
+                    SELECT m.caminho_armazenamento
+                    FROM tbl_midias_imoveis m
+                    WHERE m.id_imovel = i.id_imovel
+                      AND m.caminho_armazenamento IS NOT NULL
+                      AND m.caminho_armazenamento <> ''
+                    ORDER BY
+                        m.imagem_principal DESC,
+                        m.ordem_exibicao ASC,
+                        m.id_midia ASC
+                    LIMIT 1
+                ) AS imagemPrincipal,
+                i.area_total AS area,
+                i.quartos,
+                i.banheiros,
+                i.vagas,
+                i.status_imovel AS status
+            FROM tbl_imoveis i
+            LEFT JOIN tbl_categorias_imoveis c
+                ON c.id_categoria = i.id_categoria
+            LEFT JOIN tbl_finalidades_imoveis f
+                ON f.id_finalidade = i.id_finalidade
+            LEFT JOIN tbl_enderecos e
+                ON e.id_endereco = i.id_endereco
+            WHERE {where_sql}
+            ORDER BY i.data_publicacao DESC, i.id_imovel DESC
+            LIMIT %s OFFSET %s
+        """, tuple(parametros + [per_page, offset]))
+
+        imoveis = cursor.fetchall()
+        for imovel in imoveis:
+            if imovel["preco"] is not None:
+                imovel["preco"] = float(imovel["preco"])
+            if imovel["area"] is not None:
+                imovel["area"] = float(imovel["area"])
+            imovel["imagemPrincipal"] = caminho_publico_imagem(
+                imovel["imagemPrincipal"]
+            )
+
+        total_paginas = (total + per_page - 1) // per_page
+        return jsonify({
+            "imoveis": imoveis,
+            "total": total,
+            "paginacao": {
+                "page": page,
+                "per_page": per_page,
+                "total_paginas": total_paginas
+            }
+        }), 200
+
+    except Exception as erro:
+        print("Erro ao listar imóveis públicos:", erro)
+        return jsonify({"erro": "Não foi possível carregar os imóveis."}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        conexao.close()
+
 @imoveis_bp.route("/imoveis/destaques", methods=["GET"])
 def listar_imoveis_destaques():
     conexao = conectar()
