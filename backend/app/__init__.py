@@ -9,7 +9,7 @@ from app.routes.auth import auth_bp
 
 def create_app():
     app = Flask(__name__)
-    
+
     # Limite total de envio: 410 MB
     app.config["MAX_CONTENT_LENGTH"] = 410 * 1024 * 1024
 
@@ -35,6 +35,14 @@ def create_app():
     app.register_blueprint(auth_bp)
     app.register_blueprint(imoveis_bp)
 
+    # Rota principal para o Health Check
+    @app.route("/", methods=["GET"])
+    def home():
+        return {
+            "mensagem": "API da Arino Imóveis está online!"
+        }, 200
+
+    # Verificação de status da API
     @app.route("/api/status", methods=["GET"])
     def status():
         return {
