@@ -72,12 +72,51 @@ def _obter_parametros_conexao():
     }
 
 
+def _sanitizar_mensagem_mysql(mensagem, parametros):
+    valores_sensiveis = {
+        os.getenv("DATABASE_URL", ""),
+        os.getenv("DB_USER", ""),
+        os.getenv("DB_PASSWORD", ""),
+        parametros.get("user", "") if parametros else "",
+        parametros.get("password", "") if parametros else ""
+    }
+
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if database_url:
+        valores_sensiveis.add(database_url)
+        try:
+            parsed = urlsplit(database_url)
+            for componente in (parsed.username, parsed.password):
+                if componente:
+                    valores_sensiveis.add(componente)
+                    valores_sensiveis.add(unquote(componente, errors="replace"))
+        except ValueError:
+            pass
+
+    mensagem = str(mensagem or "")
+    for valor in sorted(valores_sensiveis, key=len, reverse=True):
+        if valor:
+            mensagem = mensagem.replace(valor, "[REDACTED]")
+
+    return mensagem
+
+
+def _fechar_conexao_seguro(conexao):
+    if conexao is not None:
+        try:
+            conexao.close()
+        except Error:
+            pass
+
+
 def conectar():
     conexao = None
+    parametros = None
 
     try:
+        parametros = _obter_parametros_conexao()
         conexao = mysql.connector.connect(
-            **_obter_parametros_conexao(),
+            **parametros,
             connection_timeout=10,
             use_pure=True
         )
@@ -89,12 +128,32 @@ def conectar():
         conexao.close()
         return None
 
-    except (Error, UnicodeError, ValueError):
-        if conexao is not None:
-            try:
-                conexao.close()
-            except Error:
-                pass
+    except Error as erro:
+        _fechar_conexao_seguro(conexao)
+        mensagem = _sanitizar_mensagem_mysql(
+            getattr(erro, "msg", None) or str(erro),
+            parametros
+        )
+        print(
+            "Erro MySQL ao conectar: "
+            f"tipo={type(erro).__name__}, "
+            f"errno={getattr(erro, 'errno', None)}, "
+            f"sqlstate={getattr(erro, 'sqlstate', None)}, "
+            f"msg={mensagem}"
+        )
+        return None
 
-        print("Erro ao conectar ao banco de dados MySQL.")
+    except (UnicodeError, ValueError) as erro:
+        _fechar_conexao_seguro(conexao)
+        origem = (
+            "DATABASE_URL"
+            if os.getenv("DATABASE_URL", "").strip()
+            else "variáveis DB_*"
+        )
+        print(
+            "Erro de configuração do banco: "
+            f"tipo={type(erro).__name__}; "
+            f"a configuração de {origem} é inválida."
+        )
+
         return None
