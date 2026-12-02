@@ -1,8 +1,6 @@
 
 "use strict";
 
-const API_URL = "https://arino-imoveis-api.onrender.com";
-
 const formulario = document.getElementById("login-form");
 const campoEmail = document.getElementById("email");
 const campoSenha = document.getElementById("password");
@@ -27,29 +25,13 @@ formulario.addEventListener("submit", async function (evento) {
     try {
         mensagem.textContent = "Verificando seus dados...";
 
-        const resposta = await fetch(`${API_URL}/api/auth/login`, {
+        const resultado = await apiFetch("/api/auth/login", {
             method: "POST",
             credentials: "include",
-            headers: {
-                "Content-Type": "application/json"
-            },
             body: JSON.stringify(dadosLogin)
         });
 
-        const resultado = await resposta.json();
-
-        if (!resposta.ok) {
-            throw new Error(
-                resultado.mensagem || resultado.erro ||
-                "E-mail ou senha incorretos."
-            );
-        }
-
         console.log("Resposta do login:", resultado);
-        console.log("Tipo de conta:", resultado.tipo_conta);
-
-        mensagem.textContent =
-            resultado.mensagem || "Login realizado com sucesso!";
 
         if (resultado.tipo_conta === "administrador") {
             window.location.href = "admin.html";
