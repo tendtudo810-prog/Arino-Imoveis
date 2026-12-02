@@ -9,6 +9,7 @@ from urllib.parse import unquote, urlsplit
 
 # Localiza o diretório backend
 BASE_DIR = Path(__file__).resolve().parents[2]
+CA_CERTIFICATE = BASE_DIR / "certificates" / "ca.pem"
 
 # Carrega as variáveis de ambiente
 load_dotenv(BASE_DIR / ".env", override=False)
@@ -115,6 +116,24 @@ def conectar():
 
     try:
         parametros = _obter_parametros_conexao()
+        database_url_configurada = bool(os.getenv("DATABASE_URL", "").strip())
+        caminho_ca_configurado = os.getenv("DB_SSL_CA", "").strip()
+
+        if database_url_configurada or caminho_ca_configurado:
+            certificado_ca = (
+                Path(caminho_ca_configurado).expanduser()
+                if caminho_ca_configurado
+                else CA_CERTIFICATE
+            )
+            if not certificado_ca.is_absolute():
+                certificado_ca = BASE_DIR / certificado_ca
+
+            parametros.update({
+                "ssl_ca": str(certificado_ca),
+                "ssl_verify_cert": True,
+                "ssl_verify_identity": True
+            })
+
         conexao = mysql.connector.connect(
             **parametros,
             connection_timeout=10,

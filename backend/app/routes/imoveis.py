@@ -1,4 +1,5 @@
 
+import os
 import secrets
 import uuid
 from decimal import Decimal, InvalidOperation
@@ -25,7 +26,15 @@ NOME_COOKIE = "arino_session"
 # ==========================================================
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
-PASTA_IMAGENS = BACKEND_ROOT / "uploads" / "imoveis"
+# Em desenvolvimento, usa backend/uploads/imoveis.
+# Em produção, configure ARINO_UPLOAD_DIR para um disco persistente ou diretório
+# montado de armazenamento externo. O disco local padrão do Render é efêmero.
+PASTA_IMAGENS = Path(
+    os.environ.get(
+        "ARINO_UPLOAD_DIR",
+        str(BACKEND_ROOT / "uploads" / "imoveis")
+    )
+).expanduser().resolve()
 
 FORMATOS_PERMITIDOS = {"jpg", "jpeg", "png", "webp"}
 TAMANHO_MAXIMO_IMAGEM = 20 * 1024 * 1024
@@ -37,6 +46,44 @@ def extensao_permitida(nome):
         "." in nome
         and nome.rsplit(".", 1)[1].lower() in FORMATOS_PERMITIDOS
     )
+
+
+def validar_arquivo_imagem(arquivo, nome_seguro):
+    """Valida tamanho e assinatura real do arquivo, não apenas a extensão."""
+    extensao = nome_seguro.rsplit(".", 1)[-1].lower()
+    stream = arquivo.stream
+
+    stream.seek(0, os.SEEK_END)
+    tamanho = stream.tell()
+    stream.seek(0)
+    assinatura = stream.read(12)
+    stream.seek(0)
+
+    if tamanho <= 0:
+        raise ValueError(f"O arquivo {nome_seguro} está vazio.")
+
+    if tamanho > TAMANHO_MAXIMO_IMAGEM:
+        raise ValueError(f"A imagem {nome_seguro} ultrapassa 20 MB.")
+
+    tipo_por_assinatura = None
+    extensao_por_tipo = None
+
+    if assinatura.startswith(b"\xff\xd8\xff"):
+        tipo_por_assinatura = "image/jpeg"
+        extensao_por_tipo = {"jpg", "jpeg"}
+    elif assinatura.startswith(b"\x89PNG\r\n\x1a\n"):
+        tipo_por_assinatura = "image/png"
+        extensao_por_tipo = {"png"}
+    elif assinatura.startswith(b"RIFF") and assinatura[8:12] == b"WEBP":
+        tipo_por_assinatura = "image/webp"
+        extensao_por_tipo = {"webp"}
+
+    if tipo_por_assinatura is None or extensao not in extensao_por_tipo:
+        raise ValueError(
+            f"O arquivo {nome_seguro} não corresponde a uma imagem JPG, PNG ou WEBP válida."
+        )
+
+    return tamanho, tipo_por_assinatura
 
 
 def caminho_publico_imagem(caminho):
@@ -71,7 +118,13 @@ def verificar_acesso_administrativo():
             "erro": "Autenticação necessária."
         }), 401)
 
-    sessao = obter_sessao(token)
+    try:
+        sessao = obter_sessao(token)
+    except Exception as erro:
+        print("Erro ao validar sessão administrativa:", erro)
+        return None, (jsonify({
+            "erro": "Não foi possível validar a sessão no momento."
+        }), 503)
 
     if sessao is None:
         return None, (jsonify({
@@ -801,25 +854,26 @@ def enviar_fotos_imovel(id_imovel):
 
         nome_seguro = secure_filename(arquivo.filename)
 
-        if not extensao_permitida(nome_seguro):
+        if not nome_seguro or not extensao_permitida(nome_seguro):
             return jsonify({
-                "erro": f"Formato não permitido: {nome_seguro}"
+                "erro": f"Formato não permitido: {nome_seguro or 'arquivo sem nome'}"
             }), 400
 
-        conteudo = arquivo.read()
-        arquivo.seek(0)
+        try:
+            tamanho_bytes, tipo_mime = validar_arquivo_imagem(
+                arquivo,
+                nome_seguro
+            )
+        except ValueError as erro:
+            return jsonify({"erro": str(erro)}), 400
 
-        if len(conteudo) > TAMANHO_MAXIMO_IMAGEM:
-            return jsonify({
-                "erro": f"A imagem {nome_seguro} ultrapassa 20 MB."
-            }), 400
-
-        if not conteudo:
-            return jsonify({
-                "erro": f"O arquivo {nome_seguro} está vazio."
-            }), 400
-
-        arquivos_validos.append(arquivo)
+        arquivos_validos.append({
+            "arquivo": arquivo,
+            "nome_original": arquivo.filename[:255],
+            "nome_seguro": nome_seguro,
+            "tamanho_bytes": tamanho_bytes,
+            "tipo_mime": tipo_mime,
+        })
 
     if not arquivos_validos:
         return jsonify({
@@ -879,19 +933,23 @@ def enviar_fotos_imovel(id_imovel):
                 )
             }), 400
 
-        PASTA_IMAGENS.mkdir(parents=True, exist_ok=True)
+        try:
+            PASTA_IMAGENS.mkdir(parents=True, exist_ok=True)
+        except OSError as erro_pasta:
+            raise RuntimeError(
+                "Não foi possível acessar o diretório configurado para as imagens."
+            ) from erro_pasta
 
-        for indice, arquivo in enumerate(arquivos_validos):
-            extensao = arquivo.filename.rsplit(".", 1)[1].lower()
+        for indice, item in enumerate(arquivos_validos):
+            arquivo = item["arquivo"]
+            extensao = item["nome_seguro"].rsplit(".", 1)[1].lower()
             nome_arquivo = f"{uuid.uuid4().hex}.{extensao}"
 
             destino = PASTA_IMAGENS / nome_arquivo
             arquivo.save(destino)
-
             arquivos_salvos.append(destino)
 
             caminho = f"/api/uploads/imoveis/{nome_arquivo}"
-
             imagem_principal = (
                 1 if total_existente == 0 and indice == 0 else 0
             )
@@ -899,14 +957,23 @@ def enviar_fotos_imovel(id_imovel):
             cursor.execute("""
                 INSERT INTO tbl_midias_imoveis (
                     id_imovel,
+                    tipo_midia,
+                    nome_arquivo,
+                    nome_original,
                     caminho_armazenamento,
+                    tipo_mime,
+                    tamanho_bytes,
                     imagem_principal,
                     ordem_exibicao
                 )
-                VALUES (%s, %s, %s, %s)
+                VALUES (%s, 'imagem', %s, %s, %s, %s, %s, %s, %s)
             """, (
                 id_imovel,
+                nome_arquivo,
+                item["nome_original"],
                 caminho,
+                item["tipo_mime"],
+                item["tamanho_bytes"],
                 imagem_principal,
                 ultima_ordem + indice + 1
             ))
@@ -923,9 +990,12 @@ def enviar_fotos_imovel(id_imovel):
     except Exception as erro:
         conexao.rollback()
 
-        for arquivo in arquivos_salvos:
-            if arquivo.exists():
-                arquivo.unlink()
+        for arquivo_salvo in arquivos_salvos:
+            try:
+                if arquivo_salvo.is_file():
+                    arquivo_salvo.unlink()
+            except OSError as erro_arquivo:
+                print("Não foi possível remover arquivo temporário:", erro_arquivo)
 
         print("Erro ao enviar imagens do imóvel:", erro)
 
@@ -1764,8 +1834,7 @@ def editar_imovel(id_imovel):
         elif destaque_existente is not None:
             cursor.execute("""
                 UPDATE tbl_destaques
-                SET id_imovel = NULL,
-                    data_adicao = NULL
+                SET id_imovel = NULL
                 WHERE id_imovel = %s
             """, (id_imovel,))
 
@@ -1854,9 +1923,7 @@ def excluir_imovel(id_imovel):
         # 3. Libera a posição de destaque, se estiver ocupada.
         cursor.execute("""
             UPDATE tbl_destaques
-            SET
-                id_imovel = NULL,
-                data_adicao = NULL
+            SET id_imovel = NULL
             WHERE id_imovel = %s
         """, (id_imovel,))
 

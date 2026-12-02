@@ -30,7 +30,7 @@ def gerar_hash(token):
 
 
 def configurar_cookie(resposta, token, tipo_conta):
-    """Envia o cookie de autenticação conforme o tipo da conta."""
+    """Envia o cookie de autenticação."""
 
     if tipo_conta == "administrador":
         duracao = TEMPO_COOKIE_ADMIN
@@ -42,8 +42,8 @@ def configurar_cookie(resposta, token, tipo_conta):
         token,
         max_age=int(duracao.total_seconds()),
         httponly=True,
-        secure=False,  # Alterar para True em produção com HTTPS.
-        samesite="Lax",
+        secure=True,
+        samesite="None",
         path="/"
     )
 
@@ -57,8 +57,8 @@ def remover_cookie(resposta):
         NOME_COOKIE,
         path="/",
         httponly=True,
-        secure=False,
-        samesite="Lax"
+        secure=True,
+        samesite="None"
     )
 
     return resposta

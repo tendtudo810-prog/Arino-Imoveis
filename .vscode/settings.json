@@ -2,5 +2,6 @@
     "liveServer.settings.port": 5502,
     "liveServer.settings.ignoreFiles": [
         "**/backend/uploads/**"
-    ]
+    ],
+    "python.terminal.useEnvFile": true
 }
