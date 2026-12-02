@@ -72,8 +72,9 @@
   function norm(s) {
     return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
-  var items = Array.prototype.slice.call(document.querySelectorAll(".prop-item"));
-  var sections = Array.prototype.slice.call(document.querySelectorAll("main section.section"));
+  var sections = Array.prototype.slice.call(
+    document.querySelectorAll("main section.section")
+  );
   var timer;
 
   function runFilter() {
