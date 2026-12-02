@@ -10,10 +10,8 @@ from app.routes.auth import auth_bp
 def create_app():
     app = Flask(__name__)
 
-    # Limite total de envio: 410 MB
     app.config["MAX_CONTENT_LENGTH"] = 410 * 1024 * 1024
 
-    # Permite a comunicação com o frontend e o envio de cookies
     CORS(
         app,
         resources={
@@ -30,23 +28,54 @@ def create_app():
         supports_credentials=True
     )
 
-    # Registra os grupos de rotas
     app.register_blueprint(usuarios_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(imoveis_bp)
 
-    # Rota principal para o Health Check
     @app.route("/", methods=["GET"])
     def home():
         return {
             "mensagem": "API da Arino Imóveis está online!"
         }, 200
 
-    # Verificação de status da API
     @app.route("/api/status", methods=["GET"])
     def status():
         return {
             "mensagem": "Backend da Arino Imóveis funcionando!"
         }, 200
+
+    # Teste de conexão com o banco de dados
+    @app.route("/api/health", methods=["GET"])
+    def health():
+        from app.database.connection import conectar
+
+        conexao = conectar()
+
+        if conexao is None:
+            return {
+                "api": "online",
+                "database": "offline"
+            }, 503
+
+        try:
+            cursor = conexao.cursor()
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+            cursor.close()
+
+            return {
+                "api": "online",
+                "database": "online"
+            }, 200
+
+        except Exception:
+            app.logger.exception("Falha no teste de conexão com o banco.")
+            return {
+                "api": "online",
+                "database": "offline"
+            }, 503
+
+        finally:
+            conexao.close()
 
     return app
