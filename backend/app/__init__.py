@@ -59,13 +59,14 @@ def create_app():
 
         try:
             cursor = conexao.cursor()
-            cursor.execute("SELECT 1")
-            cursor.fetchone()
+            cursor.execute("SELECT DATABASE()")
+            banco = cursor.fetchone()[0]
             cursor.close()
 
             return {
                 "api": "online",
-                "database": "online"
+                "database": "online",
+                "database_name": banco
             }, 200
 
         except Exception:
