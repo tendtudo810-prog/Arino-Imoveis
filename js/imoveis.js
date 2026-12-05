@@ -12,7 +12,6 @@
 
     const grids = {
         destaques: document.querySelector('#imoveis .prop-grid'),
-        procurados: document.querySelector('#procurados .prop-grid'),
         localizados: document.querySelector('#localizados .prop-grid'),
         nobres: document.querySelector('#nobres .prop-grid'),
         disponiveis: document.querySelector('#disponiveis .prop-grid')
@@ -34,30 +33,26 @@
         });
     }
 
-    function getList(payload) {
-        if (Array.isArray(payload)) return payload;
-
-        if (Array.isArray(payload?.imoveis)) return payload.imoveis;
-        if (Array.isArray(payload?.data)) return payload.data;
-        if (Array.isArray(payload?.properties)) return payload.properties;
-
-        if (Array.isArray(payload?.data?.imoveis)) {
-            return payload.data.imoveis;
-        }
-
-        return [];
-    }
-
     function normalize(value) {
-        return String(value || '')
+        return String(value ?? '')
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
             .toLowerCase()
             .trim();
     }
 
-    function getKind(tipo) {
-        const value = normalize(tipo);
+    function getList(payload) {
+        if (Array.isArray(payload)) return payload;
+
+        if (Array.isArray(payload?.imoveis)) {
+            return payload.imoveis;
+        }
+
+        return [];
+    }
+
+    function getKind(finalidade) {
+        const value = normalize(finalidade);
 
         if (
             value.includes('aluguel') ||
@@ -65,10 +60,6 @@
             value.includes('locacao')
         ) {
             return 'alugar';
-        }
-
-        if (value.includes('lancamento')) {
-            return 'lancamento';
         }
 
         return 'comprar';
@@ -89,24 +80,20 @@
 
         if (!text) return 0;
 
-        // Exemplo: 150.000,50
         if (text.includes(',') && text.includes('.')) {
             return Number(
                 text.replace(/\./g, '').replace(',', '.')
             ) || 0;
         }
 
-        // Exemplo: 150.000
         if (/^\d{1,3}(\.\d{3})+$/.test(text)) {
             return Number(text.replace(/\./g, '')) || 0;
         }
 
-        // Exemplo: 150000,50
         if (text.includes(',')) {
             return Number(text.replace(',', '.')) || 0;
         }
 
-        // Exemplo: 150000 ou 150000.50
         return Number(text) || 0;
     }
 
@@ -123,24 +110,29 @@
     }
 
     function getLocation(property) {
-        const location = property.localizacao;
+        const neighborhood = property.bairro;
         const city = property.cidade;
         const state = property.estado;
 
-        const details = [city, state].filter(Boolean).join(' - ');
+        const cityState = [city, state]
+            .filter(Boolean)
+            .join(' - ');
 
-        if (location && details) {
-            return `${location} · ${details}`;
+        if (neighborhood && cityState) {
+            return `${neighborhood} · ${cityState}`;
         }
 
-        return location || details || 'Localização não informada';
+        return neighborhood ||
+            cityState ||
+            'Localização não informada';
     }
 
     function getImage(property) {
         let image =
             property.imagemPrincipal ||
-            property.imagens?.find(img => img.principal)?.url ||
-            property.imagens?.[0]?.url ||
+            property.fotos?.find(
+                foto => foto.imagem_principal || foto.principal
+            )?.url ||
             property.fotos?.[0]?.url ||
             property.fotos?.[0] ||
             '';
@@ -159,14 +151,10 @@
             }
 
             return url.href;
+
         } catch {
             return '';
         }
-    }
-
-    function isSold(property) {
-        return property.vendido === true ||
-            normalize(property.status) === 'vendido';
     }
 
     // =====================================================
@@ -178,8 +166,11 @@
             property.titulo || 'Imóvel sem título'
         );
 
-        const location = escapeHTML(getLocation(property));
-        const kind = getKind(property.tipo);
+        const location = escapeHTML(
+            getLocation(property)
+        );
+
+        const kind = getKind(property.finalidade);
 
         const tag = escapeHTML(
             property.tipo || 'Imóvel'
@@ -187,7 +178,7 @@
 
         const image = getImage(property);
 
-        const area = property.area
+        const area = property.area != null
             ? `<li>${escapeHTML(property.area)} m²</li>`
             : '';
 
@@ -205,59 +196,60 @@
 
         const imageHTML = image
             ? `<img
-           src="${escapeHTML(image)}"
-           alt="${title}"
-           loading="lazy"
-           style="width:100%;height:100%;object-fit:cover;display:block;"
-         >`
+                src="${escapeHTML(image)}"
+                alt="${title}"
+                loading="lazy"
+                style="width:100%;height:100%;object-fit:cover;display:block;"
+            >`
             : '';
 
         const propertyId = encodeURIComponent(property.id);
 
         return `
-      <div class="prop-item reveal" data-kind="${kind}"
-           style="--d: ${Math.min(index * 0.06, 0.36)}s">
+            <div class="prop-item reveal"
+                 data-kind="${kind}"
+                 style="--d: ${Math.min(index * 0.06, 0.36)}s">
 
-        <article class="prop">
+                <article class="prop">
 
-          <div class="prop-media">
-            ${imageHTML}
-            <span class="tag">${tag}</span>
-          </div>
+                    <div class="prop-media">
+                        ${imageHTML}
+                        <span class="tag">${tag}</span>
+                    </div>
 
-          <div class="prop-body">
+                    <div class="prop-body">
 
-            <p class="prop-loc">${location}</p>
+                        <p class="prop-loc">${location}</p>
 
-            <h3>${title}</h3>
+                        <h3>${title}</h3>
 
-            <ul class="specs">
-              ${specs || '<li>Consulte as características</li>'}
-            </ul>
+                        <ul class="specs">
+                            ${specs || '<li>Consulte as características</li>'}
+                        </ul>
 
-            <div class="prop-foot">
+                        <div class="prop-foot">
 
-              <span class="price">${price}</span>
+                            <span class="price">${price}</span>
 
-              <a class="arrow"
-                 href="imovel-detalhado.html?id=${propertyId}"
-                 aria-label="Ver detalhes de ${title}">
+                            <a class="arrow"
+                               href="imovel-detalhado.html?id=${propertyId}"
+                               aria-label="Ver detalhes de ${title}">
 
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M5 12h14" />
-                  <path d="m12 5 7 7-7 7" />
-                </svg>
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M5 12h14" />
+                                    <path d="m12 5 7 7-7 7" />
+                                </svg>
 
-              </a>
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </article>
 
             </div>
-
-          </div>
-
-        </article>
-
-      </div>
-    `;
+        `;
     }
 
     // =====================================================
@@ -269,10 +261,10 @@
 
         if (!properties.length) {
             grid.innerHTML = `
-        <p style="grid-column:1/-1;">
-          Nenhum imóvel disponível nesta seção no momento.
-        </p>
-      `;
+                <p style="grid-column:1/-1;">
+                    Nenhum imóvel disponível nesta seção no momento.
+                </p>
+            `;
 
             return;
         }
@@ -283,19 +275,49 @@
     }
 
     // =====================================================
-    // 5. CARREGAMENTO DA API
+    // 5. COMUNICAÇÃO COM A API
     // =====================================================
 
-    async function fetchProperties(endpoint) {
+    async function fetchJSON(endpoint) {
         const response = await fetch(`${API_BASE}${endpoint}`);
 
         if (!response.ok) {
-            throw new Error(`Erro ao carregar imóveis: ${response.status}`);
+            throw new Error(
+                `Erro ao carregar dados da API: ${response.status}`
+            );
         }
 
-        const payload = await response.json();
+        return response.json();
+    }
+
+    async function fetchFeaturedProperties() {
+        const payload = await fetchJSON('/api/imoveis/destaques');
 
         return getList(payload);
+    }
+
+    async function fetchAllPublicProperties() {
+        const perPage = 50;
+
+        const firstPayload = await fetchJSON(
+            `/api/imoveis?page=1&per_page=${perPage}`
+        );
+
+        const properties = getList(firstPayload);
+
+        const totalPages = Number(
+            firstPayload?.paginacao?.total_paginas
+        ) || 1;
+
+        for (let page = 2; page <= totalPages; page++) {
+            const payload = await fetchJSON(
+                `/api/imoveis?page=${page}&per_page=${perPage}`
+            );
+
+            properties.push(...getList(payload));
+        }
+
+        return properties;
     }
 
     // =====================================================
@@ -304,31 +326,28 @@
 
     async function loadProperties() {
         try {
-            // Busca todos os imóveis públicos.
-            const allProperties = await fetchProperties('/api/imoveis');
+            const [
+                allProperties,
+                featuredProperties
+            ] = await Promise.all([
+                fetchAllPublicProperties(),
+                fetchFeaturedProperties()
+            ]);
 
-            // Busca os imóveis destacados pelo administrador.
-            const featuredProperties = await fetchProperties(
-                '/api/imoveis/destaques'
-            );
+            // EM ALTA
+            // Imóveis selecionados pelo administrador.
 
-            // Em alta: anúncios marcados como destaque.
             renderGrid(
                 grids.destaques,
                 featuredProperties
             );
 
-            // Mais procurados: ainda não há métrica de procura
-            // cadastrada no banco de dados.
-            renderGrid(
-                grids.procurados,
-                []
-            );
+            // BEM LOCALIZADOS
+            // Imóveis que possuem bairro ou cidade cadastrados.
 
-            // Bem localizados: anúncios com localização cadastrada.
             const wellLocated = allProperties
                 .filter(property =>
-                    property.localizacao || property.cidade
+                    property.bairro || property.cidade
                 )
                 .sort((a, b) =>
                     getLocation(a).localeCompare(
@@ -342,10 +361,13 @@
                 wellLocated
             );
 
-            // Mais nobres: imóveis ordenados pelo maior preço.
+            // MAIS NOBRES
+            // Imóveis organizados pelo maior preço.
+
             const premiumProperties = [...allProperties]
                 .sort((a, b) =>
-                    getPriceValue(b.preco) - getPriceValue(a.preco)
+                    getPriceValue(b.preco) -
+                    getPriceValue(a.preco)
                 );
 
             renderGrid(
@@ -353,13 +375,13 @@
                 premiumProperties
             );
 
-            // Disponíveis: todos os imóveis que não foram vendidos.
-            const availableProperties = allProperties
-                .filter(property => !isSold(property));
+            // DISPONÍVEIS
+            // A API pública já retorna somente imóveis
+            // publicados e disponíveis.
 
             renderGrid(
                 grids.disponiveis,
-                availableProperties
+                allProperties
             );
 
         } catch (error) {
@@ -371,11 +393,11 @@
             Object.values(grids).forEach(grid => {
                 if (grid) {
                     grid.innerHTML = `
-            <p style="grid-column:1/-1;">
-              Não foi possível carregar os imóveis.
-              Tente novamente mais tarde.
-            </p>
-          `;
+                        <p style="grid-column:1/-1;">
+                            Não foi possível carregar os imóveis.
+                            Tente novamente mais tarde.
+                        </p>
+                    `;
                 }
             });
         }
