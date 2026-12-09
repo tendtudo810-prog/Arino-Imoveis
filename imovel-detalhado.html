@@ -1,11 +1,204 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Confira os detalhes, fotos e informações deste imóvel anunciado pela Arino Imóveis.">
+    <title>Detalhes do imóvel | Arino Imóveis</title>
+    <link rel="stylesheet" href="css/imovel.css">
+    <link rel="stylesheet" href="css/imovel-detalhes.css">
 </head>
-<body>
-    
+
+<body class="pg-imovel">
+    <div id="atmo" aria-hidden="true">
+        <i class="a"></i><i class="b"></i><i class="c"></i>
+    </div>
+    <div id="bar" aria-hidden="true"></div>
+
+    <header class="site-header" id="top">
+        <div class="hd" id="hd">
+            <div class="hd-main">
+                <a class="hd-logo" href="index.html" aria-label="Arino Imóveis, início">
+                    <img src="pic1/Black & White (1).png" alt="" width="34" height="34">
+                    <span>Arino Imóveis</span>
+                </a>
+
+                <nav class="hd-links" aria-label="Principal">
+                    <a href="index.html">Início</a>
+                    <a href="imoveis.html">Comprar</a>
+                    <a href="favoritos.html">Favoritos</a>
+                    <a href="sobre-nos.html">Sobre</a>
+                    <a href="#contato">Contato</a>
+                </nav>
+
+                <form class="hd-search" id="hd-search" role="search" action="imoveis.html" method="get">
+                    <div class="hd-field">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <path d="m20 20-3.5-3.5"></path>
+                        </svg>
+                        <input class="hd-search-input search-box" id="hd-q" type="search" name="q"
+                            placeholder="Busque por tipo, bairro ou cidade" aria-label="Buscar imóveis"
+                            autocomplete="off" autocapitalize="none" enterkeyhint="search">
+                        <button class="hd-clear" type="button" aria-label="Limpar busca" hidden>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M18 6 6 18"></path>
+                                <path d="m6 6 12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <button class="hd-cancel" type="button">Cancelar</button>
+                </form>
+
+                <div class="hd-actions">
+                    <button class="hd-icon hd-search-toggle" type="button" aria-label="Abrir busca"
+                        aria-expanded="false" aria-controls="hd-search">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <path d="m20 20-3.5-3.5"></path>
+                        </svg>
+                    </button>
+                    <a class="hd-login" href="login.html">Login</a>
+                    <a class="hd-signup" href="cadastro.html">Cadastrar</a>
+                    <button class="hd-burger" type="button" aria-label="Abrir menu" aria-expanded="false"
+                        aria-controls="hd-drawer">
+                        <span></span><span></span><span></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="hd-sub">
+                <nav class="hd-sub-in" aria-label="Nesta página">
+                    <span class="hd-sub-label">Neste imóvel</span>
+                    <a href="#fotos">Fotos</a>
+                    <a href="#detalhes">Detalhes</a>
+                    <a href="#descricao">Descrição</a>
+                    <a href="#contato">Contato</a>
+                </nav>
+            </div>
+        </div>
+
+        <nav class="hd-drawer" id="hd-drawer" aria-label="Menu" inert>
+            <div class="hd-d-links">
+                <a href="index.html">Início</a>
+                <a href="favoritos.html">Favoritos</a>
+                <a href="imoveis.html">Comprar</a>
+                <a href="sobre-nos.html">Sobre</a>
+                <a href="#contato">Contato</a>
+            </div>
+
+            <div>
+                <p class="hd-d-title">Neste imóvel</p>
+                <div class="hd-d-chips">
+                    <a href="#fotos">Fotos</a>
+                    <a href="#detalhes">Detalhes</a>
+                    <a href="#descricao">Descrição</a>
+                </div>
+            </div>
+
+            <div class="hd-d-auth">
+                <a class="hd-btn hd-btn--gold" href="#contato">Entrar em contato</a>
+                <div class="row">
+                    <a class="hd-btn" href="login.html">Entrar</a>
+                    <a class="hd-btn" href="cadastro.html">Cadastrar</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="im" id="imovel" aria-live="polite">
+        <nav class="im-crumbs" aria-label="Caminho">
+            <a href="imoveis.html">Comprar</a>
+            <span aria-hidden="true">/</span>
+            <span data-field="categoria">Imóvel</span>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" data-field="titulo">Detalhes do imóvel</span>
+        </nav>
+
+        <section class="im-gallery" id="fotos" aria-label="Fotos do imóvel">
+            <figure class="im-stage">
+                <img id="stage" src="" alt="" width="1600" height="900" hidden>
+                <div class="im-gallery-empty" id="gallery-empty">Fotos deste imóvel</div>
+            </figure>
+            <div class="im-thumbs" role="group" aria-label="Escolher foto" id="im-thumbs"></div>
+        </section>
+
+        <div class="im-layout">
+            <div class="im-content">
+                <header class="im-head">
+                    <h1 class="im-title" data-field="titulo">Carregando imóvel...</h1>
+                    <p class="im-loc" data-field="endereco"> </p>
+                </header>
+
+                <section class="im-block" id="detalhes" aria-labelledby="t-detalhes">
+                    <h2 id="t-detalhes" class="im-h2">Detalhes</h2>
+                    <dl class="im-specs">
+                        <div data-detail="area"><dt>Área total</dt><dd data-field="area">—</dd></div>
+                        <div data-detail="areaConstruida"><dt>Área construída</dt><dd data-field="areaConstruida">—</dd></div>
+                        <div data-detail="quartos"><dt>Quartos</dt><dd data-field="quartos">—</dd></div>
+                        <div data-detail="suites"><dt>Suítes</dt><dd data-field="suites">—</dd></div>
+                        <div data-detail="banheiros"><dt>Banheiros</dt><dd data-field="banheiros">—</dd></div>
+                        <div data-detail="vagas"><dt>Vagas</dt><dd data-field="vagas">—</dd></div>
+                    </dl>
+
+                    <dl class="im-facts">
+                        <div data-detail="valorCondominio"><dt>Condomínio</dt><dd data-field="valorCondominio">—</dd></div>
+                        <div data-detail="valorIptu"><dt>IPTU</dt><dd data-field="valorIptu">—</dd></div>
+                        <div data-detail="codigo"><dt>Código do imóvel</dt><dd data-field="codigo">—</dd></div>
+                        <div data-detail="aceitaFinanciamento"><dt>Financiamento</dt><dd data-field="aceitaFinanciamento">—</dd></div>
+                        <div data-detail="aceitaPermuta"><dt>Permuta</dt><dd data-field="aceitaPermuta">—</dd></div>
+                    </dl>
+                </section>
+
+                <section class="im-block" id="descricao" aria-labelledby="t-desc">
+                    <h2 id="t-desc" class="im-h2">Sobre o imóvel</h2>
+                    <div class="im-prose">
+                        <p data-field="descricao">Descrição não informada.</p>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="im-aside" id="contato" aria-labelledby="t-contato">
+                <div class="im-card">
+                    <p class="im-price-label" data-field="finalidade">Valor do imóvel</p>
+                    <p class="im-price" data-field="preco">—</p>
+                    <p class="im-price-sub" id="im-status-financiamento" hidden></p>
+
+                    <a class="im-cta" id="im-whatsapp" href="https://wa.me/5561996973773"
+                        target="_blank" rel="noopener noreferrer">
+                        Agendar visita pelo WhatsApp
+                    </a>
+                    <h2 id="t-contato" class="im-card-h">Fale com a Arino Imóveis</h2>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="ft">
+        <div class="ft-in">
+            <a class="hd-logo" href="index.html" aria-label="Arino Imóveis, início">
+                <img src="pic1/Black & White (1).png" alt="" width="34" height="34">
+                <span>Arino Imóveis</span>
+            </a>
+            <nav class="ft-links" aria-label="Rodapé">
+                <a href="imoveis.html">Comprar</a>
+                <a href="sobre-nos.html">Sobre</a>
+                <a href="#top">Voltar ao topo</a>
+            </nav>
+            <p class="ft-copy">© 2026 Arino Imóveis. Valores e condições sujeitos a alteração sem aviso.</p>
+        </div>
+    </footer>
+
+    <div class="im-bar" id="im-mobile-bar">
+        <p>
+            <strong data-field="preco">—</strong>
+            <span><span data-field="area">—</span> · <span data-field="quartos">—</span> quartos</span>
+        </p>
+        <a href="https://wa.me/5561996973773" id="im-whatsapp-mobile"
+            target="_blank" rel="noopener noreferrer">Agendar visita</a>
+    </div>
+
+    <script src="js/imovel.js"></script>
 </body>
 </html>

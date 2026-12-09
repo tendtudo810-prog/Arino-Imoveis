@@ -1,63 +1,103 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <link rel="stylesheet" href="css/favoritos.css">
 </head>
+
 <body>
-    <header class="nav">
-      <a class="logo" href="#top" aria-label="Arino Imóveis, início">
-        <img src="pic1/Black & White (1).png" alt="" class="svg" />
-        <span>Arino Imóveis</span>
-      </a>
-      <nav class="links" aria-label="Principal">
-        <a href="index.html">Home</a>
-        <a href="imoveis.html">Comprar</a>
-        <a href="index.html">Como funciona</a>
+  <header class="site-header" id="top">
+    <div id="atmo" aria-hidden="true">
+      <i class="a"></i><i class="b"></i><i class="c"></i>
+    </div>
+    <div id="bar" aria-hidden="true"></div>
+    <div id="ring" aria-hidden="true"></div>
+
+    <div class="hd" id="hd">
+      <div class="hd-main">
+        <a class="hd-logo" href="index.html" aria-label="Arino Imóveis, início">
+          <img src="pic1/Black & White (1).png" alt="" width="34" height="34" />
+          <span>Arino Imóveis</span>
+        </a>
+
+        <nav class="hd-links" aria-label="Principal">
+          <a href="index.html">Início</a>
+          <a href="imoveis.html">Comprar</a>
+          <a href="favoritos.html">Favoritos</a>
+          <a href="sobre-nos.html">Sobre</a>
+          <a href="imovel-detalhado.html">Contato</a>
+        </nav>
+
+        <form class="hd-search" id="hd-search" role="search" action="#">
+          <div class="hd-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input class="hd-search-input search-box" id="hd-q" type="search" name="q"
+              placeholder="Busque por tipo, bairro ou cidade" aria-label="Buscar imóveis" autocomplete="off"
+              autocapitalize="none" enterkeyhint="search" />
+            <button class="hd-clear" type="button" aria-label="Limpar busca" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
+          <button class="hd-cancel" type="button">Cancelar</button>
+        </form>
+
+        <div class="hd-actions">
+          <button class="hd-icon hd-search-toggle" type="button" aria-label="Abrir busca" aria-expanded="false"
+            aria-controls="hd-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </button>
+          <a class="hd-login" href="login.html">Login</a>
+          <a class="hd-signup" href="cadastro.html">Cadastrar</a>
+          <button class="hd-burger" type="button" aria-label="Abrir menu" aria-expanded="false"
+            aria-controls="hd-drawer">
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="hd-drawer" id="hd-drawer" aria-label="Menu" inert>
+      <div class="hd-d-links">
+        <a href="index.html">Início</a>
+        <a href="imoveis.html" aria-current="page">Comprar</a>
+        <a href="favoritos.html">Favoritos</a>
         <a href="sobre-nos.html">Sobre</a>
         <a href="#contato">Contato</a>
-      </nav>
-      <div class="buttons">
-        <a class="btn nav-cta" href="login.html">Entrar</a>
-        <a class="btn-ghost" href="cadastro.html">Cadastrar</a>
       </div>
-      <button
-        class="menu-btn"
-        type="button"
-        aria-label="Abrir menu"
-        aria-expanded="false"
-        aria-controls="mnav"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true" class="i-menu">
-          <path d="M4 5h16" />
-          <path d="M4 12h16" />
-          <path d="M4 19h16" />
-        </svg>
-        <svg viewBox="0 0 24 24" aria-hidden="true" class="i-x">
-          <path d="M18 6 6 18" />
-          <path d="m6 6 12 12" />
-        </svg>
-      </button>
-    </header>
 
-    <nav class="mnav" id="mnav" aria-label="Menu" aria-hidden="true">
-      <div class="mnav-inner">
-        <a href="imoveis.html">Comprar</a>
-        <a href="#processo">Como funciona</a>
-        <a href="#sobre">Sobre</a>
-        <a href="#contato">Contato</a>
-        <a
-          class="btn"
+      <div>
+        <p class="hd-d-title">Nesta página</p>
+        <div class="hd-d-chips">
+          <a href="#imoveis">Em alta</a>
+          <a href="#procurados">Mais procurados</a>
+          <a href="#localizados">Bem localizados</a>
+          <a href="#nobres">Mais nobres</a>
+          <a href="#disponiveis">Disponíveis</a>
+        </div>
+      </div>
+
+      <div class="hd-d-auth">
+        <a class="hd-btn hd-btn--gold"
           href="https://wa.me/5561996973773?text=Olá,%20vi%20o%20site%20da%20Arino%20Imóveis%20e%20gostaria%20de%20mais%20informações."
-          >Agendar visita</a
-        >
-        <div class="mnav-auth">
-          <a class="btn btn-outline" href="login.html">Entrar</a>
-          <a class="btn" href="cadastro.html">Cadastrar</a>
+          target="_blank" rel="noopener">Agendar visita</a>
+        <div class="row">
+          <a class="hd-btn" href="login.html">Entrar</a>
+          <a class="hd-btn" href="cadastro.html">Cadastrar</a>
         </div>
       </div>
     </nav>
+  </header>
 </body>
 </html>
