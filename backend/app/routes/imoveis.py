@@ -318,6 +318,8 @@ def buscar_imovel_por_id(cursor, id_imovel):
             i.descricao_imovel AS descricao,
             i.id_categoria,
             i.id_finalidade,
+            c.nome_categoria AS categoria,
+            f.nome_finalidade AS finalidade,
             i.valor_imovel AS preco,
             i.valor_condominio AS valorCondominio,
             i.valor_iptu AS valorIptu,
@@ -346,6 +348,10 @@ def buscar_imovel_por_id(cursor, id_imovel):
                 WHERE d.id_imovel = i.id_imovel
             ) AS destaque
         FROM tbl_imoveis i
+        LEFT JOIN tbl_categorias_imoveis c
+            ON c.id_categoria = i.id_categoria
+        LEFT JOIN tbl_finalidades_imoveis f
+            ON f.id_finalidade = i.id_finalidade
         LEFT JOIN tbl_enderecos e
             ON e.id_endereco = i.id_endereco
         WHERE i.id_imovel = %s
@@ -1584,6 +1590,57 @@ def cadastrar_imovel():
 
         return jsonify({
             "erro": "Não foi possível cadastrar o imóvel."
+        }), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+        conexao.close()
+
+
+# ==========================================================
+# CONSULTAR IMÓVEL PÚBLICO POR ID
+# ==========================================================
+
+@imoveis_bp.route("/imoveis/<int:id_imovel>", methods=["GET"])
+def obter_imovel_publico(id_imovel):
+    """Retorna somente imóveis publicados e disponíveis."""
+    conexao = conectar()
+
+    if conexao is None:
+        return jsonify({"erro": "Banco de dados indisponível."}), 500
+
+    cursor = None
+
+    try:
+        cursor = conexao.cursor(dictionary=True)
+
+        cursor.execute("""
+            SELECT status_imovel, status_publicacao
+            FROM tbl_imoveis
+            WHERE id_imovel = %s
+        """, (id_imovel,))
+
+        status = cursor.fetchone()
+
+        if (
+            status is None
+            or status["status_imovel"] != "disponivel"
+            or status["status_publicacao"] != "publicado"
+        ):
+            return jsonify({"erro": "Imóvel não encontrado."}), 404
+
+        imovel = buscar_imovel_por_id(cursor, id_imovel)
+
+        if imovel is None:
+            return jsonify({"erro": "Imóvel não encontrado."}), 404
+
+        return jsonify({"imovel": imovel}), 200
+
+    except Exception as erro:
+        print("Erro ao consultar imóvel público:", erro)
+        return jsonify({
+            "erro": "Não foi possível carregar os dados do imóvel."
         }), 500
 
     finally:
