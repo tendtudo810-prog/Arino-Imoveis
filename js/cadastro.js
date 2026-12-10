@@ -39,7 +39,7 @@ formulario.addEventListener("submit", async function (evento) {
 
   try {
     const resposta = await fetch(
-      "http://127.0.0.1:5000/api/usuarios",
+      `${window.ARINO_API_URL}/api/usuarios`,
       {
         method: "POST",
         headers: {

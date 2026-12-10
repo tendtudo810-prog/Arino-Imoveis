@@ -1,7 +1,7 @@
 (function () {
   "use strict";
  
-  var API_URL = window.ARINO_API_URL || "http://127.0.0.1:5000";
+  var API_URL = window.ARINO_API_URL;
   var CHAVE = "arino_logado";
  
   // Todo link que leva para login ou cadastro (menos os de "voltar" das telas de senha)
@@ -54,7 +54,7 @@
       mostrar();
     } catch (erro) {
       // Servidor fora do ar: mantem o que ja estava (nao troca nada)
-      console.warn("Não foi possivel verificar a sessao:", erro);
+      console.warn("Nao foi possivel verificar a sessao:", erro);
     }
   }
  

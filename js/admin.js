@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const API_URL = "http://127.0.0.1:5000";
+  const API_URL = window.ARINO_API_URL;
   const MAX_PHOTOS = 20;
   const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
 
