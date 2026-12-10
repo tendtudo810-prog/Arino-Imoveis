@@ -37,14 +37,13 @@ def configurar_cookie(resposta, token, tipo_conta):
     else:
         duracao = TEMPO_INATIVIDADE
 
+    protocolo_proxy = request.headers.get("X-Forwarded-Proto", "").split(",", 1)[0].strip().lower()
+    seguro = request.is_secure or protocolo_proxy == "https"
     resposta.set_cookie(
-        NOME_COOKIE,
-        token,
+        NOME_COOKIE, token,
         max_age=int(duracao.total_seconds()),
-        httponly=True,
-        secure=False,  # Alterar para True em produção com HTTPS.
-        samesite="Lax",
-        path="/"
+        httponly=True, secure=seguro,
+        samesite="None" if seguro else "Lax", path="/"
     )
 
     return resposta
@@ -53,12 +52,11 @@ def configurar_cookie(resposta, token, tipo_conta):
 def remover_cookie(resposta):
     """Remove o cookie de autenticação."""
 
+    protocolo_proxy = request.headers.get("X-Forwarded-Proto", "").split(",", 1)[0].strip().lower()
+    seguro = request.is_secure or protocolo_proxy == "https"
     resposta.delete_cookie(
-        NOME_COOKIE,
-        path="/",
-        httponly=True,
-        secure=False,
-        samesite="Lax"
+        NOME_COOKIE, path="/", httponly=True,
+        secure=seguro, samesite="None" if seguro else "Lax"
     )
 
     return resposta
@@ -98,7 +96,11 @@ def verificar_credenciais(cursor, email, senha):
             nome_usuario AS nome,
             email_usuario AS email,
             senha_hash,
-            status_usuario AS status
+            status_usuario AS status,
+            data_cadastro, status_ativacao, data_ativacao,
+            CASE WHEN status_ativacao = 'pendente'
+                      AND DATE_ADD(data_cadastro, INTERVAL 30 DAY) <= NOW()
+                 THEN 1 ELSE 0 END AS ativacao_expirada
         FROM tbl_usuarios
         WHERE email_usuario = %s
     """, (email,))
@@ -163,6 +165,13 @@ def login():
             return jsonify({
                 "erro": "E-mail ou senha incorretos."
             }), 401
+
+        if tipo_conta == "usuario" and (
+            conta.get("status_ativacao") == "expirada" or conta.get("ativacao_expirada")
+        ):
+            cursor.execute("UPDATE tbl_usuarios SET status_ativacao = 'expirada' WHERE id_usuario = %s AND status_ativacao = 'pendente'", (conta["id"],))
+            conexao.commit()
+            return jsonify({"codigo": "ATIVACAO_EXPIRADA", "motivo": "ativacao_expirada", "erro": "O prazo de 30 dias para ativar sua conta terminou. Entre em contato com a Arino Imóveis."}), 403
 
         token = secrets.token_urlsafe(32)
         token_hash = gerar_hash(token)
@@ -241,9 +250,10 @@ def login():
             "mensagem": "Login realizado com sucesso!",
             "tipo_conta": tipo_conta,
             "usuario": {
-                "id": conta["id"],
-                "nome": conta["nome"],
-                "email": conta["email"]
+                "id": conta["id"], "nome": conta["nome"], "email": conta["email"],
+                "data_cadastro": conta.get("data_cadastro"),
+                "status_ativacao": conta.get("status_ativacao") if tipo_conta == "usuario" else None,
+                "data_ativacao": conta.get("data_ativacao") if tipo_conta == "usuario" else None
             }
         }), 200)
 
@@ -278,9 +288,11 @@ def verificar_sessao():
         sessao = obter_sessao(token)
 
         if sessao is None:
-            resposta = make_response(
-                jsonify({"autenticado": False}), 401
-            )
+            resposta = make_response(jsonify({"autenticado": False}), 401)
+            remover_cookie(resposta)
+            return resposta
+        if sessao.get("autenticado") is False:
+            resposta = make_response(jsonify(sessao), 403)
             remover_cookie(resposta)
             return resposta
 
@@ -288,9 +300,10 @@ def verificar_sessao():
             "autenticado": True,
             "tipo_conta": sessao["tipo_conta"],
             "usuario": {
-                "id": sessao["id"],
-                "nome": sessao["nome"],
-                "email": sessao["email"]
+                "id": sessao["id"], "nome": sessao["nome"], "email": sessao["email"],
+                "data_cadastro": sessao.get("data_cadastro"),
+                "status_ativacao": sessao.get("status_ativacao"),
+                "data_ativacao": sessao.get("data_ativacao")
             }
         }), 200)
 
