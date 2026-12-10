@@ -24,7 +24,7 @@ formulario.addEventListener("submit", async function (evento) {
         mensagem.textContent = "Verificando seus dados...";
 
         const resposta = await fetch(
-            "http://127.0.0.1:5000/api/auth/login",
+            `${window.ARINO_API_URL}/api/auth/login`,
             {
                 method: "POST",
                 headers: {
