@@ -6,6 +6,7 @@ from pathlib import Path
 
 from flask import (
     Blueprint,
+    current_app,
     jsonify,
     request,
     send_from_directory
@@ -1789,8 +1790,7 @@ def editar_imovel(id_imovel):
         elif destaque_existente is not None:
             cursor.execute("""
                 UPDATE tbl_destaques
-                SET id_imovel = NULL,
-                    data_adicao = NULL
+                SET id_imovel = NULL
                 WHERE id_imovel = %s
             """, (id_imovel,))
 
@@ -1879,9 +1879,7 @@ def excluir_imovel(id_imovel):
         # 3. Libera a posição de destaque, se estiver ocupada.
         cursor.execute("""
             UPDATE tbl_destaques
-            SET
-                id_imovel = NULL,
-                data_adicao = NULL
+            SET id_imovel = NULL
             WHERE id_imovel = %s
         """, (id_imovel,))
 
@@ -1959,14 +1957,15 @@ def excluir_imovel(id_imovel):
 
     except Exception as erro:
         conexao.rollback()
-
-        print("Erro ao excluir imóvel:", erro)
-
+        current_app.logger.exception(
+            "Falha ao excluir imovel id=%s", id_imovel
+        )
+        if getattr(erro, "errno", None) in (1451, 1452):
+            return jsonify({
+                "erro": "O banco impediu a exclusao por causa de um registro relacionado. Nenhuma alteracao foi confirmada."
+            }), 409
         return jsonify({
-            "erro": (
-                "Não foi possível excluir o imóvel. "
-                "Verifique se existem outros registros vinculados a ele."
-            )
+            "erro": "Ocorreu um erro interno ao excluir o imovel."
         }), 500
 
     finally:
