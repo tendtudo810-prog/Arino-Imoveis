@@ -1400,12 +1400,16 @@
         await request("/api/auth/logout", {
           method: "POST",
         });
-      } catch (_) {
-        // Continua o redirecionamento mesmo
-        // se a sessão já estiver encerrada.
+      } catch (error) {
+        showMessage(
+          $("listMessage"),
+          error.message || "Não foi possível encerrar a sessão.",
+          true,
+        );
+        return;
       }
 
-      window.location.href = "entrar.html";
+      window.location.href = "index.html";
     });
   }
 
