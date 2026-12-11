@@ -819,7 +819,12 @@ def enviar_fotos_imovel(id_imovel):
                 "erro": f"O arquivo {nome_seguro} está vazio."
             }), 400
 
-        arquivos_validos.append(arquivo)
+        arquivos_validos.append((
+            arquivo,
+            nome_seguro,
+            len(conteudo),
+            arquivo.mimetype or None,
+        ))
 
     if not arquivos_validos:
         return jsonify({
@@ -835,6 +840,7 @@ def enviar_fotos_imovel(id_imovel):
 
     cursor = None
     arquivos_salvos = []
+    transacao_confirmada = False
 
     try:
         cursor = conexao.cursor(dictionary=True)
@@ -881,14 +887,18 @@ def enviar_fotos_imovel(id_imovel):
 
         PASTA_IMAGENS.mkdir(parents=True, exist_ok=True)
 
-        for indice, arquivo in enumerate(arquivos_validos):
-            extensao = arquivo.filename.rsplit(".", 1)[1].lower()
+        for indice, (
+            arquivo,
+            nome_original,
+            tamanho_bytes,
+            tipo_mime,
+        ) in enumerate(arquivos_validos):
+            extensao = nome_original.rsplit(".", 1)[1].lower()
             nome_arquivo = f"{uuid.uuid4().hex}.{extensao}"
 
             destino = PASTA_IMAGENS / nome_arquivo
-            arquivo.save(destino)
-
             arquivos_salvos.append(destino)
+            arquivo.save(destino)
 
             caminho = f"/api/uploads/imoveis/{nome_arquivo}"
 
@@ -899,21 +909,29 @@ def enviar_fotos_imovel(id_imovel):
             cursor.execute("""
                 INSERT INTO tbl_midias_imoveis (
                     id_imovel,
+                    nome_arquivo,
+                    nome_original,
                     caminho_armazenamento,
+                    tipo_mime,
+                    tamanho_bytes,
                     imagem_principal,
                     ordem_exibicao
                 )
-                VALUES (%s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             """, (
                 id_imovel,
+                nome_arquivo,
+                nome_original,
                 caminho,
+                tipo_mime,
+                tamanho_bytes,
                 imagem_principal,
                 ultima_ordem + indice + 1
             ))
 
-        conexao.commit()
-
         imovel = buscar_imovel_por_id(cursor, id_imovel)
+        conexao.commit()
+        transacao_confirmada = True
 
         return jsonify({
             "mensagem": "Imagens enviadas com sucesso.",
@@ -921,11 +939,18 @@ def enviar_fotos_imovel(id_imovel):
         }), 201
 
     except Exception as erro:
-        conexao.rollback()
+        try:
+            conexao.rollback()
+        except Exception as erro_rollback:
+            print("Erro ao desfazer transação do upload:", erro_rollback)
 
-        for arquivo in arquivos_salvos:
-            if arquivo.exists():
-                arquivo.unlink()
+        if not transacao_confirmada:
+            for arquivo in arquivos_salvos:
+                try:
+                    if arquivo.exists():
+                        arquivo.unlink()
+                except OSError as erro_arquivo:
+                    print("Não foi possível limpar arquivo de upload:", erro_arquivo)
 
         print("Erro ao enviar imagens do imóvel:", erro)
 
