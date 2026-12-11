@@ -14,8 +14,6 @@ auth_bp = Blueprint("auth", __name__)
 
 # Duração das sessões
 TEMPO_INATIVIDADE = timedelta(days=30)
-TEMPO_ABSOLUTO = timedelta(days=365)
-
 # Cookie administrativo renovável.
 # Navegadores modernos podem limitar sua duração efetiva.
 TEMPO_COOKIE_ADMIN = timedelta(days=400)
@@ -95,12 +93,9 @@ def verificar_credenciais(cursor, email, senha):
             id_usuario AS id,
             nome_usuario AS nome,
             email_usuario AS email,
-            senha_hash,
+            telefone_usuario AS telefone,
             status_usuario AS status,
-            data_cadastro, status_ativacao, data_ativacao,
-            CASE WHEN status_ativacao = 'pendente'
-                      AND DATE_ADD(data_cadastro, INTERVAL 30 DAY) <= NOW()
-                 THEN 1 ELSE 0 END AS ativacao_expirada
+            senha_hash
         FROM tbl_usuarios
         WHERE email_usuario = %s
     """, (email,))
@@ -165,13 +160,6 @@ def login():
             return jsonify({
                 "erro": "E-mail ou senha incorretos."
             }), 401
-
-        if tipo_conta == "usuario" and (
-            conta.get("status_ativacao") == "expirada" or conta.get("ativacao_expirada")
-        ):
-            cursor.execute("UPDATE tbl_usuarios SET status_ativacao = 'expirada' WHERE id_usuario = %s AND status_ativacao = 'pendente'", (conta["id"],))
-            conexao.commit()
-            return jsonify({"codigo": "ATIVACAO_EXPIRADA", "motivo": "ativacao_expirada", "erro": "O prazo de 30 dias para ativar sua conta terminou. Entre em contato com a Arino Imóveis."}), 403
 
         token = secrets.token_urlsafe(32)
         token_hash = gerar_hash(token)
@@ -238,11 +226,6 @@ def login():
                 request.headers.get("User-Agent", "")[:500]
             ))
 
-            cursor.execute("""
-                UPDATE tbl_usuarios
-                SET ultimo_acesso = NOW()
-                WHERE id_usuario = %s
-            """, (conta["id"],))
 
         conexao.commit()
 
@@ -251,9 +234,7 @@ def login():
             "tipo_conta": tipo_conta,
             "usuario": {
                 "id": conta["id"], "nome": conta["nome"], "email": conta["email"],
-                "data_cadastro": conta.get("data_cadastro"),
-                "status_ativacao": conta.get("status_ativacao") if tipo_conta == "usuario" else None,
-                "data_ativacao": conta.get("data_ativacao") if tipo_conta == "usuario" else None
+                "telefone": conta.get("telefone")
             }
         }), 200)
 
@@ -301,17 +282,10 @@ def verificar_sessao():
             "tipo_conta": sessao["tipo_conta"],
             "usuario": {
                 "id": sessao["id"], "nome": sessao["nome"], "email": sessao["email"],
-                "data_cadastro": sessao.get("data_cadastro"),
-                "status_ativacao": sessao.get("status_ativacao"),
-                "data_ativacao": sessao.get("data_ativacao")
-            }
+                "telefone": sessao.get("telefone")
+            },
+            "expira_em": sessao.get("expira_em")
         }), 200)
-
-        configurar_cookie(
-            resposta,
-            token,
-            sessao["tipo_conta"]
-        )
 
         return resposta
 
@@ -343,9 +317,9 @@ def logout():
 
             cursor.execute("""
                 UPDATE tbl_sessoes
-                SET revogada_em = NOW()
+                SET expira_em = NOW()
                 WHERE token_hash = %s
-                  AND revogada_em IS NULL
+                  AND expira_em > NOW()
             """, (gerar_hash(token),))
 
             conexao.commit()

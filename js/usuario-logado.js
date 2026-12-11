@@ -1,77 +1,103 @@
 (function () {
   "use strict";
- 
+
   var API_URL = window.ARINO_API_URL;
-  var CHAVE = "arino_logado";
- 
-  // Todo link que leva para login ou cadastro (menos os de "voltar" das telas de senha)
-  var SELETOR =
-    'a[href="login.html"]:not(.voltar), a[href="cadastro.html"]:not(.voltar)';
- 
-  function esconder() {
-    document.querySelectorAll(SELETOR).forEach(function (link) {
-      var alvo = link.closest("li") || link;
-      alvo.style.setProperty("display", "none", "important");
+  var selectors = 'header a[href="login.html"], header a[href="cadastro.html"], header a.arino-account-link';
+  var expirationTimer = null;
+
+  function setVisitor() {
+    if (expirationTimer) window.clearTimeout(expirationTimer);
+    expirationTimer = null;
+    document.querySelectorAll(selectors).forEach(function (link) {
+      link.href = link.dataset.visitorHref || link.getAttribute("href") || "login.html";
+      link.textContent = link.dataset.visitorLabel || (link.classList.contains("hd-signup") ? "Cadastrar" : "Entrar");
+      link.removeAttribute("aria-label");
+      link.classList.remove("arino-account-link");
+      link.hidden = false;
     });
   }
- 
-  function mostrar() {
-    document.querySelectorAll(SELETOR).forEach(function (link) {
-      var alvo = link.closest("li") || link;
-      alvo.style.removeProperty("display");
+
+  function setUser(user) {
+    var name = String(user && user.nome || "").trim();
+    if (!name) {
+      setVisitor();
+      return;
+    }
+    document.querySelectorAll(selectors).forEach(function (link) {
+      if (!link.dataset.visitorLabel) link.dataset.visitorLabel = link.textContent.trim();
+      if (!link.dataset.visitorHref) link.dataset.visitorHref = link.getAttribute("href") || "login.html";
+      link.hidden = link.getAttribute("href") === "cadastro.html";
+      if (!link.hidden) {
+        link.href = "conta.html";
+        link.textContent = name + " | Cliente";
+        link.setAttribute("aria-label", "Acessar conta de " + name);
+        link.classList.add("arino-account-link");
+      }
     });
   }
- 
-  function lerFlag() {
-    try { return localStorage.getItem(CHAVE) === "1"; } catch (e) { return false; }
+
+  function scheduleExpiration(expiraEm) {
+    if (expirationTimer) window.clearTimeout(expirationTimer);
+    expirationTimer = null;
+    var deadline = Number(expiraEm) * 1000;
+    if (!Number.isFinite(deadline) || deadline <= 0) return;
+    function check() {
+      var remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        setVisitor();
+        window.dispatchEvent(new Event("arino:session-expired"));
+        return;
+      }
+      expirationTimer = window.setTimeout(check, Math.min(remaining, 2147000000));
+    }
+    check();
   }
-  function gravarFlag(logado) {
-    try {
-      if (logado) localStorage.setItem(CHAVE, "1");
-      else localStorage.removeItem(CHAVE);
-    } catch (e) { }
-  }
- 
-  // Confirma com o servidor (o cookie da sessao e httponly, o JS nao consegue le-lo)
+
   async function verificarSessao() {
     try {
       var resposta = await fetch(API_URL + "/api/auth/me", {
         method: "GET",
-        credentials: "include"
+        credentials: "include",
+        cache: "no-store"
       });
- 
-      if (resposta.ok) {
-        var dados = await resposta.json();
-        if (dados && dados.autenticado) {
-          gravarFlag(true);
-          esconder();
-          return;
-        }
+      if (!resposta.ok) {
+        setVisitor();
+        return;
       }
- 
-      // 401 ou nao autenticado: volta a mostrar login e cadastro
-      gravarFlag(false);
-      mostrar();
+      var dados = await resposta.json();
+      if (dados && dados.autenticado && dados.tipo_conta === "usuario" && dados.usuario) {
+        setUser(dados.usuario);
+        scheduleExpiration(dados.expira_em);
+      } else {
+        setVisitor();
+      }
     } catch (erro) {
-      // Servidor fora do ar: mantem o que ja estava (nao troca nada)
-      console.warn("Nao foi possivel verificar a sessao:", erro);
+      setVisitor();
+      console.warn("Não foi possível verificar a sessão:", erro);
     }
   }
- 
+
   function iniciar() {
-    if (lerFlag()) esconder(); // esconde na hora, sem esperar o servidor
-    verificarSessao();         // e confirma em seguida
+    document.querySelectorAll(selectors).forEach(function (link) {
+      link.dataset.visitorLabel = link.textContent.trim();
+      link.dataset.visitorHref = link.getAttribute("href") || "login.html";
+    });
+    setVisitor();
+    verificarSessao();
   }
- 
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
   } else {
     iniciar();
   }
- 
-  // Disponivel para o login.js / botao de sair, se quiser usar
+
   window.ArinoAuthUI = {
-    marcarLogado: function () { gravarFlag(true); esconder(); },
-    marcarDeslogado: function () { gravarFlag(false); mostrar(); }
+    marcarLogado: function (usuario, expiraEm) {
+      setUser(usuario);
+      scheduleExpiration(expiraEm);
+    },
+    marcarDeslogado: setVisitor,
+    atualizarUsuario: setUser
   };
 })();

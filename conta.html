@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Minha conta | Arino Imóveis</title>
+    <link rel="stylesheet" href="css/conta.css" />
+  </head>
+  <body>
+    <header class="account-header">
+      <a class="account-brand" href="index.html" aria-label="Arino Imóveis, início">
+        <img src="pic1/Black & White (1).png" alt="" width="38" height="38" />
+        <span>Arino Imóveis</span>
+      </a>
+      <nav aria-label="Conta">
+        <a class="account-visitor-login" href="login.html">Entrar</a>
+        <a class="account-visitor-signup" href="cadastro.html">Cadastrar</a>
+      </nav>
+    </header>
+
+    <main class="account-main">
+      <section class="account-card" aria-labelledby="account-title">
+        <p class="account-eyebrow">Área do cliente</p>
+        <h1 id="account-title">Minha conta</h1>
+        <p class="account-intro">Consulte e atualize seus dados de contato.</p>
+        <p id="account-loading" class="account-message" role="status">Verificando sua sessão...</p>
+
+        <form id="account-form" hidden>
+          <label for="account-name">Nome</label>
+          <input id="account-name" name="nome" autocomplete="name" required />
+
+          <label for="account-email">E-mail</label>
+          <input id="account-email" name="email" type="email" autocomplete="email" required />
+
+          <label for="account-phone">Telefone</label>
+          <input id="account-phone" name="telefone" type="tel" autocomplete="tel" />
+
+          <p id="account-message" class="account-message" role="status" aria-live="polite"></p>
+          <div class="account-actions">
+            <button class="account-save" type="submit">Salvar alterações</button>
+            <button class="account-logout" id="account-logout" type="button">Sair da conta</button>
+          </div>
+        </form>
+      </section>
+      <a class="account-back" href="index.html">Voltar para o início</a>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/usuario-logado.js"></script>
+    <script src="js/conta.js" defer></script>
+  </body>
+</html>

@@ -6,7 +6,7 @@
 
   window.ARINO_API_URL = window.ARINO_API_URL || (
     isLocal
-      ? 'http://127.0.0.1:5000'
+      ? `http://${host}:5000`
       : 'https://arino-imoveis-api.onrender.com'
   );
 })();

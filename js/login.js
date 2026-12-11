@@ -51,7 +51,8 @@ formulario.addEventListener("submit", async function (evento) {
         if (resultado.tipo_conta === "administrador") {
             window.location.href = "admin.html";
         } else if (resultado.tipo_conta === "usuario") {
-            window.location.href = "index.html";
+            const destino = new URLSearchParams(window.location.search).get("next");
+            window.location.href = destino === "conta.html" ? destino : "index.html";
         } else {
             mensagem.textContent = "Tipo de conta não reconhecido.";
         }
