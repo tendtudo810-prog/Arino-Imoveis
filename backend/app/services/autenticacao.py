@@ -31,6 +31,7 @@ def obter_sessao(token):
             """
             SELECT s.id_sessao, s.id_usuario, s.id_administrador,
                    s.expira_em,
+                   UNIX_TIMESTAMP(DATE_ADD(NOW(), INTERVAL 30 DAY)) AS proxima_expiracao_usuario,
                    u.nome_usuario, u.email_usuario, u.telefone_usuario,
                    u.status_usuario,
                    a.nome_administrador, a.email_administrador,
@@ -76,11 +77,6 @@ def obter_sessao(token):
             "UPDATE tbl_sessoes SET expira_em = DATE_ADD(NOW(), INTERVAL 30 DAY) WHERE id_sessao = %s",
             (sessao["id_sessao"],),
         )
-        cursor.execute(
-            "SELECT UNIX_TIMESTAMP(expira_em) AS expira_em FROM tbl_sessoes WHERE id_sessao = %s",
-            (sessao["id_sessao"],),
-        )
-        prazo = cursor.fetchone()
         conexao.commit()
         if has_request_context():
             g.arino_auth_cookie = (token, "usuario")
@@ -90,7 +86,8 @@ def obter_sessao(token):
             "email": sessao["email_usuario"],
             "telefone": sessao["telefone_usuario"],
             "tipo_conta": "usuario",
-            "expira_em": int(prazo["expira_em"]) if prazo and prazo["expira_em"] is not None else None,
+            "expira_em": int(sessao["proxima_expiracao_usuario"])
+            if sessao["proxima_expiracao_usuario"] is not None else None,
         }
     except Exception:
         conexao.rollback()

@@ -1,0 +1,83 @@
+/* Perfil autenticado no cabeçalho, mantendo a paleta e os layouts existentes. */
+a.arino-account-link,
+a.arino-account-link:hover,
+a.arino-account-link:focus-visible {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 4px 6px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  text-decoration: none;
+  transform: none !important;
+  transition: opacity 160ms ease, color 160ms ease;
+}
+
+a.arino-account-link:hover { opacity: 0.82; }
+a.arino-account-link:focus-visible { outline: 2px solid #d8b36a; outline-offset: 3px; }
+
+.arino-profile-avatar {
+  display: inline-grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(216, 179, 106, 0.72);
+  border-radius: 50%;
+  background: rgba(216, 179, 106, 0.13);
+  color: #e4c786;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.arino-profile-details {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.arino-profile-name {
+  max-width: min(22vw, 190px);
+  overflow: hidden;
+  color: currentColor;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arino-profile-role {
+  color: #d8b36a;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mnav-auth a.arino-account-link,
+.hd-d-auth .row a.arino-account-link {
+  width: 100%;
+  min-height: 54px;
+  grid-column: 1 / -1;
+  padding: 10px 14px !important;
+}
+
+.mnav-auth .arino-profile-name,
+.hd-d-auth .arino-profile-name { max-width: min(70vw, 280px); }
+
+@media (max-width: 520px) {
+  .arino-profile-avatar { flex-basis: 30px; width: 30px; height: 30px; }
+  .arino-profile-name { max-width: 34vw; font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.arino-account-link { transition: none; }
+}

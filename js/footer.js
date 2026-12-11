@@ -6,10 +6,13 @@
   const svg = footer.querySelector('.ft-spot svg');
   const mask = footer.querySelector('#ft-mask');
   const video = footer.querySelector('.ft-video');
-  if (!svg || !mask || !video) return;
-
   const year = document.getElementById('ftYear');
   if (year) year.textContent = new Date().getFullYear();
+
+  // The spotlight needs its masked image overlay. If that asset is absent,
+  // skip the per-frame SVG work and avoid trying to play the missing video.
+  const overlay = svg && svg.querySelector('image');
+  if (!svg || !mask || !video || !overlay) return;
 
   /* ---------- Rastros do spotlight ---------- */
   const NS = 'http://www.w3.org/2000/svg';

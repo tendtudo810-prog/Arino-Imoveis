@@ -1,9 +1,11 @@
+import secrets
+
 from flask import Blueprint, request, jsonify, make_response
 from mysql.connector.errors import IntegrityError
 from werkzeug.security import generate_password_hash
 
 from app.database.connection import conectar
-from app.routes.auth import NOME_COOKIE
+from app.routes.auth import NOME_COOKIE, configurar_cookie, gerar_hash
 from app.services.autenticacao import obter_sessao
 
 usuarios_bp = Blueprint("usuarios", __name__)
@@ -44,6 +46,8 @@ def cadastrar_usuario():
     nome, email = nome.strip(), email.strip().lower()
     if not nome or not email or not senha or len(senha) < 8:
         return jsonify({"erro": "Preencha os campos; a senha precisa ter pelo menos 8 caracteres."}), 400
+    if len(nome) > 150 or len(email) > 254 or len(senha) > 1024:
+        return jsonify({"erro": "Confira o tamanho do nome, e-mail e senha."}), 400
     if "@" not in email or "." not in email.rsplit("@", 1)[-1]:
         return jsonify({"erro": "Informe um e-mail válido."}), 400
 
@@ -52,21 +56,171 @@ def cadastrar_usuario():
         return jsonify({"erro": "Banco de dados indisponível."}), 503
     cursor = None
     try:
-        cursor = conexao.cursor()
+        cursor = conexao.cursor(dictionary=True)
         cursor.execute(
             """INSERT INTO tbl_usuarios (nome_usuario, email_usuario, senha_hash)
                VALUES (%s, %s, %s)""",
             (nome, email, generate_password_hash(senha)),
         )
+        id_usuario = cursor.lastrowid
+        token = secrets.token_urlsafe(32)
+        cursor.execute(
+            """INSERT INTO tbl_sessoes
+               (id_usuario, id_administrador, token_hash, endereco_ip, user_agent, expira_em)
+               VALUES (%s, NULL, %s, %s, %s, DATE_ADD(NOW(), INTERVAL 30 DAY))""",
+            (
+                id_usuario,
+                gerar_hash(token),
+                request.remote_addr,
+                request.headers.get("User-Agent", "")[:500],
+            ),
+        )
         conexao.commit()
-        return jsonify({"mensagem": "Cadastro realizado com sucesso."}), 201
-    except IntegrityError:
+        resposta = make_response(jsonify({
+            "mensagem": "Cadastro realizado com sucesso.",
+            "tipo_conta": "usuario",
+            "usuario": {"id": id_usuario, "nome": nome, "email": email},
+        }), 201)
+        configurar_cookie(resposta, token, "usuario")
+        return resposta
+    except IntegrityError as erro:
         conexao.rollback()
-        return jsonify({"erro": "Este e-mail já está cadastrado."}), 409
+        if getattr(erro, "errno", None) == 1062:
+            return jsonify({"erro": "Este e-mail já está cadastrado."}), 409
+        print("Erro de integridade ao cadastrar usuário:", erro)
+        return jsonify({"erro": "Não foi possível concluir o cadastro."}), 500
     except Exception as erro:
         conexao.rollback()
         print("Erro ao cadastrar usuário:", erro)
         return jsonify({"erro": "Ocorreu um erro ao realizar o cadastro."}), 500
+    finally:
+        if cursor is not None:
+            cursor.close()
+        conexao.close()
+
+
+def _caminho_imagem_publica(caminho):
+    if not caminho:
+        return None
+    caminho = str(caminho).replace("\\", "/")
+    if caminho.startswith(("http://", "https://")):
+        return caminho
+    return request.host_url.rstrip("/") + (caminho if caminho.startswith("/") else "/" + caminho)
+
+
+@usuarios_bp.route("/api/usuarios/me/favoritos", methods=["GET"])
+def listar_meus_favoritos():
+    sessao, erro = _sessao_usuario()
+    if erro:
+        return erro
+    conexao = conectar()
+    if conexao is None:
+        return jsonify({"erro": "Banco de dados indisponível."}), 503
+    cursor = None
+    try:
+        cursor = conexao.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT
+                i.id_imovel AS id,
+                i.codigo_imovel AS codigo,
+                i.titulo_imovel AS titulo,
+                i.valor_imovel AS preco,
+                c.nome_categoria AS tipo,
+                f.nome_finalidade AS finalidade,
+                e.bairro,
+                e.cidade,
+                e.estado,
+                i.area_total AS area,
+                i.quartos,
+                i.banheiros,
+                i.vagas,
+                (
+                    SELECT m.caminho_armazenamento
+                    FROM tbl_midias_imoveis m
+                    WHERE m.id_imovel = i.id_imovel
+                      AND m.caminho_armazenamento IS NOT NULL
+                      AND m.caminho_armazenamento <> ''
+                    ORDER BY m.imagem_principal DESC, m.ordem_exibicao ASC, m.id_midia ASC
+                    LIMIT 1
+                ) AS imagemPrincipal
+            FROM tbl_favoritos fav
+            INNER JOIN tbl_imoveis i ON i.id_imovel = fav.id_imovel
+            LEFT JOIN tbl_categorias_imoveis c ON c.id_categoria = i.id_categoria
+            LEFT JOIN tbl_finalidades_imoveis f ON f.id_finalidade = i.id_finalidade
+            LEFT JOIN tbl_enderecos e ON e.id_endereco = i.id_endereco
+            WHERE fav.id_usuario = %s
+              AND i.status_imovel = 'disponivel'
+              AND i.status_publicacao = 'publicado'
+            ORDER BY i.data_publicacao DESC, i.id_imovel DESC
+        """, (sessao["id"],))
+        favoritos = cursor.fetchall()
+        for imovel in favoritos:
+            if imovel["preco"] is not None:
+                imovel["preco"] = float(imovel["preco"])
+            if imovel["area"] is not None:
+                imovel["area"] = float(imovel["area"])
+            imovel["imagemPrincipal"] = _caminho_imagem_publica(imovel["imagemPrincipal"])
+        return jsonify({"favoritos": favoritos}), 200
+    except Exception as erro_db:
+        print("Erro ao listar favoritos:", erro_db)
+        return jsonify({"erro": "Não foi possível carregar seus favoritos."}), 500
+    finally:
+        if cursor is not None:
+            cursor.close()
+        conexao.close()
+
+
+@usuarios_bp.route("/api/usuarios/me/favoritos/<int:id_imovel>", methods=["GET", "POST", "DELETE"])
+def favorito_do_imovel(id_imovel):
+    sessao, erro = _sessao_usuario()
+    if erro:
+        return erro
+    conexao = conectar()
+    if conexao is None:
+        return jsonify({"erro": "Banco de dados indisponível."}), 503
+    cursor = None
+    try:
+        cursor = conexao.cursor(dictionary=True)
+        if request.method == "GET":
+            cursor.execute(
+                "SELECT 1 FROM tbl_favoritos WHERE id_usuario = %s AND id_imovel = %s LIMIT 1",
+                (sessao["id"], id_imovel),
+            )
+            return jsonify({"favoritado": cursor.fetchone() is not None}), 200
+
+        if request.method == "POST":
+            cursor.execute("""
+                INSERT INTO tbl_favoritos (id_usuario, id_imovel)
+                SELECT %s, i.id_imovel
+                FROM tbl_imoveis i
+                WHERE i.id_imovel = %s
+                  AND i.status_imovel = 'disponivel'
+                  AND i.status_publicacao = 'publicado'
+            """, (sessao["id"], id_imovel))
+            if cursor.rowcount == 0:
+                conexao.rollback()
+                return jsonify({"erro": "Este imóvel não está disponível para favoritar."}), 404
+            conexao.commit()
+            return jsonify({"favoritado": True, "mensagem": "Imóvel salvo nos favoritos."}), 201
+
+        cursor.execute(
+            "DELETE FROM tbl_favoritos WHERE id_usuario = %s AND id_imovel = %s",
+            (sessao["id"], id_imovel),
+        )
+        conexao.commit()
+        return jsonify({"favoritado": False, "mensagem": "Imóvel removido dos favoritos."}), 200
+    except IntegrityError as erro_db:
+        conexao.rollback()
+        if request.method == "POST" and getattr(erro_db, "errno", None) == 1062:
+            return jsonify({"favoritado": True, "mensagem": "Imóvel já está nos favoritos."}), 200
+        if request.method == "POST" and getattr(erro_db, "errno", None) == 1452:
+            return jsonify({"erro": "Este imóvel não está mais disponível."}), 404
+        print("Erro de integridade nos favoritos:", erro_db)
+        return jsonify({"erro": "Não foi possível atualizar seus favoritos."}), 500
+    except Exception as erro_db:
+        conexao.rollback()
+        print("Erro nos favoritos:", erro_db)
+        return jsonify({"erro": "Não foi possível atualizar seus favoritos."}), 500
     finally:
         if cursor is not None:
             cursor.close()

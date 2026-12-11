@@ -7,7 +7,7 @@
     <meta name="description" content="Confira os detalhes, fotos e informações deste imóvel anunciado pela Arino Imóveis.">
     <title>Detalhes do imóvel | Arino Imóveis</title>
     <link rel="stylesheet" href="css/imovel.css">
-    <link rel="stylesheet" href="css/imovel-detalhes.css">
+    <link rel="stylesheet" href="css/auth-header.css">
 </head>
 
 <body class="pg-imovel">
@@ -165,6 +165,11 @@
                     <p class="im-price" data-field="preco">—</p>
                     <p class="im-price-sub" id="im-status-financiamento" hidden></p>
 
+                    <button class="im-favorite" id="im-favorite" type="button" aria-pressed="false" hidden>
+                        <span aria-hidden="true">♡</span><span>Salvar nos favoritos</span>
+                    </button>
+                    <p class="im-favorite-message" id="im-favorite-message" role="status" aria-live="polite"></p>
+
                     <a class="im-cta" id="im-whatsapp" href="https://wa.me/5561996973773"
                         target="_blank" rel="noopener noreferrer">
                         Agendar visita pelo WhatsApp
@@ -199,8 +204,8 @@
             target="_blank" rel="noopener noreferrer">Agendar visita</a>
     </div>
 
-    <script src="js/imovel.js"></script>
     <script src="js/config.js"></script>
     <script src="js/usuario-logado.js"></script>
+    <script src="js/imovel.js"></script>
 </body>
 </html>

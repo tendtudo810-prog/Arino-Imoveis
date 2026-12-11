@@ -318,7 +318,9 @@ def buscar_imovel_por_id(cursor, id_imovel):
             i.titulo_imovel AS titulo,
             i.descricao_imovel AS descricao,
             i.id_categoria,
+            c.nome_categoria AS categoria,
             i.id_finalidade,
+            f.nome_finalidade AS finalidade,
             i.valor_imovel AS preco,
             i.valor_condominio AS valorCondominio,
             i.valor_iptu AS valorIptu,
@@ -349,6 +351,10 @@ def buscar_imovel_por_id(cursor, id_imovel):
         FROM tbl_imoveis i
         LEFT JOIN tbl_enderecos e
             ON e.id_endereco = i.id_endereco
+        LEFT JOIN tbl_categorias_imoveis c
+            ON c.id_categoria = i.id_categoria
+        LEFT JOIN tbl_finalidades_imoveis f
+            ON f.id_finalidade = i.id_finalidade
         WHERE i.id_imovel = %s
     """, (id_imovel,))
 
@@ -405,6 +411,33 @@ def buscar_imovel_por_id(cursor, id_imovel):
 # ==========================================================
 # OPÇÕES PARA CADASTRO
 # ==========================================================
+
+@imoveis_bp.route("/imoveis/<int:id_imovel>", methods=["GET"])
+def obter_imovel_publico(id_imovel):
+    conexao = conectar()
+    if conexao is None:
+        return jsonify({"erro": "Banco de dados indisponível."}), 503
+    cursor = None
+    try:
+        cursor = conexao.cursor(dictionary=True)
+        imovel = buscar_imovel_por_id(cursor, id_imovel)
+        if (
+            imovel is None
+            or imovel.get("status") != "disponivel"
+            or imovel.get("statusPublicacao") != "publicado"
+        ):
+            return jsonify({"erro": "Imóvel não encontrado."}), 404
+        resposta = jsonify({"imovel": imovel})
+        resposta.headers["Cache-Control"] = "no-store"
+        return resposta, 200
+    except Exception:
+        current_app.logger.exception("Erro ao buscar imóvel público id=%s", id_imovel)
+        return jsonify({"erro": "Não foi possível carregar o imóvel."}), 500
+    finally:
+        if cursor is not None:
+            cursor.close()
+        conexao.close()
+
 
 @imoveis_bp.route("/imoveis/opcoes", methods=["GET"])
 def listar_opcoes_imoveis():
@@ -642,7 +675,14 @@ def listar_imoveis_publicos():
                 i.quartos,
                 i.banheiros,
                 i.vagas,
-                i.status_imovel AS status
+                i.status_imovel AS status,
+                (
+                    SELECT d.posicao_destaque
+                    FROM tbl_destaques d
+                    WHERE d.id_imovel = i.id_imovel
+                    ORDER BY d.posicao_destaque ASC
+                    LIMIT 1
+                ) AS posicao_destaque
             FROM tbl_imoveis i
             LEFT JOIN tbl_categorias_imoveis c
                 ON c.id_categoria = i.id_categoria

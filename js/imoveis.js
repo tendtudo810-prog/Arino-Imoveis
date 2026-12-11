@@ -317,12 +317,6 @@
         return response.json();
     }
 
-    // Busca uma lista simples, como a rota de destaques.
-    async function fetchProperties(endpoint) {
-        const payload = await requestJSON(endpoint);
-        return getList(payload);
-    }
-
     // Percorre todas as páginas da listagem pública.
     async function fetchAllProperties() {
         const firstPayload = await requestJSON(
@@ -365,13 +359,10 @@
 
     async function loadProperties() {
         try {
-            const [
-                allProperties,
-                featuredProperties
-            ] = await Promise.all([
-                fetchAllProperties(),
-                fetchProperties('/api/imoveis/destaques')
-            ]);
+            const allProperties = await fetchAllProperties();
+            const featuredProperties = allProperties
+                .filter(property => property.posicao_destaque != null)
+                .sort((a, b) => Number(a.posicao_destaque) - Number(b.posicao_destaque));
 
             // Em alta: imóveis destacados pelo administrador.
             renderGrid(

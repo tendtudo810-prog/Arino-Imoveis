@@ -6,6 +6,9 @@
   var expirationTimer = null;
   var stateVersion = 0;
   var originalDisplays = new WeakMap();
+  var resolveSessionReady;
+  var sessionReady = new Promise(function (resolve) { resolveSessionReady = resolve; });
+  var sessionAccount = null;
 
   function setLinkVisible(link, visible) {
     if (!originalDisplays.has(link)) {
@@ -31,6 +34,7 @@
 
   function setVisitor() {
     stateVersion += 1;
+    sessionAccount = null;
     if (expirationTimer) window.clearTimeout(expirationTimer);
     expirationTimer = null;
     document.querySelectorAll(selectors).forEach(function (link) {
@@ -41,7 +45,9 @@
       link.classList.remove("arino-account-link");
       link.classList.remove("arino-auth-hidden");
       setLinkVisible(link, true);
+      link.replaceChildren(document.createTextNode(link.textContent));
     });
+    return null;
   }
 
   function setAccount(user, tipoConta) {
@@ -54,6 +60,7 @@
     var administrador = tipoConta === "administrador";
     var hrefConta = administrador ? "admin.html" : "conta.html";
     var identificacao = administrador ? "Administrador" : "Cliente";
+    sessionAccount = { tipo_conta: tipoConta, usuario: user };
     if (expirationTimer) window.clearTimeout(expirationTimer);
     expirationTimer = null;
     document.querySelectorAll(selectors).forEach(function (link) {
@@ -66,10 +73,27 @@
       }
       setLinkVisible(link, true);
       link.href = hrefConta;
-      link.textContent = name + " | " + identificacao;
+      var initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (part) {
+        return part.charAt(0).toLocaleUpperCase();
+      }).join("");
+      var avatar = document.createElement("span");
+      avatar.className = "arino-profile-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = initials;
+      var details = document.createElement("span");
+      details.className = "arino-profile-details";
+      var nameElement = document.createElement("span");
+      nameElement.className = "arino-profile-name";
+      nameElement.textContent = name;
+      var roleElement = document.createElement("span");
+      roleElement.className = "arino-profile-role";
+      roleElement.textContent = identificacao;
+      details.append(nameElement, roleElement);
+      link.replaceChildren(avatar, details);
       link.setAttribute("aria-label", administrador ? "Acessar painel administrativo" : "Acessar conta de " + name);
       link.classList.add("arino-account-link");
     });
+    return sessionAccount;
   }
 
   function scheduleExpiration(expiraEm) {
@@ -97,18 +121,20 @@
         credentials: "include",
         cache: "no-store"
       });
-      if (versaoConsulta !== stateVersion) return;
+      if (versaoConsulta !== stateVersion) return sessionAccount;
       if (!resposta.ok) {
         setVisitor();
-        return;
+        return null;
       }
       var dados = await resposta.json();
-      if (versaoConsulta !== stateVersion) return;
+      if (versaoConsulta !== stateVersion) return sessionAccount;
       if (dados && dados.autenticado && (dados.tipo_conta === "usuario" || dados.tipo_conta === "administrador") && dados.usuario) {
-        setAccount(dados.usuario, dados.tipo_conta);
+        var conta = setAccount(dados.usuario, dados.tipo_conta);
         if (dados.tipo_conta === "usuario") scheduleExpiration(dados.expira_em);
+        return conta;
       } else {
         setVisitor();
+        return null;
       }
     } catch (erro) {
       setVisitor();
@@ -122,7 +148,7 @@
       link.dataset.visitorHref = link.getAttribute("href") || "login.html";
     });
     setVisitor();
-    verificarSessao();
+    verificarSessao().then(resolveSessionReady);
   }
 
   if (document.readyState === "loading") {
@@ -137,6 +163,7 @@
       scheduleExpiration(expiraEm);
     },
     marcarDeslogado: setVisitor,
+    aguardarSessao: function () { return sessionReady.then(function () { return sessionAccount; }); },
     marcarAdministradorLogado: function (administrador) {
       setAccount(administrador, "administrador");
     },

@@ -203,6 +203,8 @@ body {
 
     transition: transform 0.25s ease, box-shadow 0.3s ease, background 0.3s ease;
 }
+.cadastro-mensagem { min-height: 1.4em; margin: 12px 0 0; color: #e5d7b6; font-size: 13px; line-height: 1.45; }
+.cadastro-mensagem.is-error { color: #ffb4a8; }
 
 .kindly-submit::before {
     content: "";

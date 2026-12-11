@@ -4,12 +4,13 @@
   var canvas = document.getElementById('bgCanvas');
   var ctx = canvas.getContext('2d');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var MAX_W = 960, FPS = 30;
+  // Bound the decoded frame buffer: a canvas costs roughly 4 bytes per pixel.
+  var MAX_W = 640, FPS = 12, MAX_FRAMES = 48;
   var frames = [], lastT = -1, capturing = false, started = false;
   function grab() {
     if (!capturing) return;
     var t = video.currentTime;
-    if (t !== lastT && video.videoWidth) {
+    if (t - lastT >= 1 / FPS && video.videoWidth && frames.length < MAX_FRAMES) {
       lastT = t;
       var w = Math.min(MAX_W, video.videoWidth);
       var h = Math.round(video.videoHeight * w / video.videoWidth);
@@ -18,6 +19,7 @@
       c.getContext('2d').drawImage(video, 0, 0, w, h);
       frames.push(c);
     }
+    if (frames.length >= MAX_FRAMES) capturing = false;
     next();
   }
   function next() {

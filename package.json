@@ -1,11 +1,11 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "Backend local da API de imóveis, executado sem dependências externas.",
-  "main": "server.js",
+  "description": "Integration tests for the Flask property API.",
+  "private": true,
   "scripts": {
-    "test": "node --test backend/test/server.integration.test.js",
-    "start": "node backend/server.js"
+    "test": "node --test js/api.test.js",
+    "test:flask": "python -m unittest discover -s backend/tests -v"
   },
   "keywords": [],
   "author": "",
