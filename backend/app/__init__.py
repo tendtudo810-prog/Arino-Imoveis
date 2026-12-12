@@ -1,5 +1,5 @@
 
-from flask import Flask
+from flask import Flask, g
 from flask_cors import CORS
 
 from app.routes.imoveis import imoveis_bp
@@ -32,6 +32,18 @@ def create_app():
     app.register_blueprint(auth_bp)
     app.register_blueprint(imoveis_bp)
 
+    @app.after_request
+    def renovar_cookie_de_sessao(resposta):
+        sessao_cookie = getattr(g, "arino_auth_cookie", None)
+
+        if sessao_cookie:
+            from app.routes.auth import configurar_cookie
+
+            token, tipo_conta = sessao_cookie
+            configurar_cookie(resposta, token, tipo_conta)
+
+        return resposta
+
     @app.route("/", methods=["GET"])
     def home():
         return {
@@ -44,7 +56,6 @@ def create_app():
             "mensagem": "Backend da Arino Imóveis funcionando!"
         }, 200
 
-    # Teste de conexão com o banco de dados
     @app.route("/api/health", methods=["GET"])
     def health():
         from app.database.connection import conectar

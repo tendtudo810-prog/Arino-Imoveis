@@ -542,26 +542,26 @@ button {
 .caixas .card {
   background-image:
     linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)),
-    url("../pic1/card\ \(1\).jpg");
+    url("../pic1/optimized/card-1.jpg");
 }
 
 .caixas .card1 {
   background-image:
     linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)),
-    url("../pic1/card\ \(2\).jpg");
+    url("../pic1/optimized/card-2.jpg");
 }
 
 .caixas .card2 {
   background-image:
     linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)),
-    url("../pic1/card\ \(3\).jpg");
+    url("../pic1/optimized/card-3.jpg");
 }
 
 .caixas .card3 {
   border-color: #52525298;
   background-image:
     linear-gradient(rgba(0, 0, 0, 0.733), rgba(0, 0, 0, 0.733)),
-    url("../pic1/card\ \(4\).jpg");
+    url("../pic1/optimized/card-4.jpg");
 }
 
 .caixas .card-txt {

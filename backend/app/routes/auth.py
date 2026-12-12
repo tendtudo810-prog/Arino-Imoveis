@@ -14,8 +14,6 @@ auth_bp = Blueprint("auth", __name__)
 
 # Duração das sessões
 TEMPO_INATIVIDADE = timedelta(days=30)
-TEMPO_ABSOLUTO = timedelta(days=365)
-
 # Cookie administrativo renovável.
 # Navegadores modernos podem limitar sua duração efetiva.
 TEMPO_COOKIE_ADMIN = timedelta(days=400)
@@ -30,20 +28,24 @@ def gerar_hash(token):
 
 
 def configurar_cookie(resposta, token, tipo_conta):
-    """Envia o cookie de autenticação."""
-
     if tipo_conta == "administrador":
         duracao = TEMPO_COOKIE_ADMIN
     else:
         duracao = TEMPO_INATIVIDADE
+
+    protocolo_proxy = request.headers.get(
+        "X-Forwarded-Proto", ""
+    ).split(",", 1)[0].strip().lower()
+
+    seguro = request.is_secure or protocolo_proxy == "https"
 
     resposta.set_cookie(
         NOME_COOKIE,
         token,
         max_age=int(duracao.total_seconds()),
         httponly=True,
-        secure=True,
-        samesite="None",
+        secure=seguro,
+        samesite="None" if seguro else "Lax",
         path="/"
     )
 
@@ -51,14 +53,18 @@ def configurar_cookie(resposta, token, tipo_conta):
 
 
 def remover_cookie(resposta):
-    """Remove o cookie de autenticação."""
+    protocolo_proxy = request.headers.get(
+        "X-Forwarded-Proto", ""
+    ).split(",", 1)[0].strip().lower()
+
+    seguro = request.is_secure or protocolo_proxy == "https"
 
     resposta.delete_cookie(
         NOME_COOKIE,
         path="/",
         httponly=True,
-        secure=True,
-        samesite="None"
+        secure=seguro,
+        samesite="None" if seguro else "Lax"
     )
 
     return resposta
@@ -97,8 +103,9 @@ def verificar_credenciais(cursor, email, senha):
             id_usuario AS id,
             nome_usuario AS nome,
             email_usuario AS email,
-            senha_hash,
-            status_usuario AS status
+            telefone_usuario AS telefone,
+            status_usuario AS status,
+            senha_hash
         FROM tbl_usuarios
         WHERE email_usuario = %s
     """, (email,))
@@ -229,11 +236,6 @@ def login():
                 request.headers.get("User-Agent", "")[:500]
             ))
 
-            cursor.execute("""
-                UPDATE tbl_usuarios
-                SET ultimo_acesso = NOW()
-                WHERE id_usuario = %s
-            """, (conta["id"],))
 
         conexao.commit()
 
@@ -241,9 +243,8 @@ def login():
             "mensagem": "Login realizado com sucesso!",
             "tipo_conta": tipo_conta,
             "usuario": {
-                "id": conta["id"],
-                "nome": conta["nome"],
-                "email": conta["email"]
+                "id": conta["id"], "nome": conta["nome"], "email": conta["email"],
+                "telefone": conta.get("telefone")
             }
         }), 200)
 
@@ -278,9 +279,11 @@ def verificar_sessao():
         sessao = obter_sessao(token)
 
         if sessao is None:
-            resposta = make_response(
-                jsonify({"autenticado": False}), 401
-            )
+            resposta = make_response(jsonify({"autenticado": False}), 401)
+            remover_cookie(resposta)
+            return resposta
+        if sessao.get("autenticado") is False:
+            resposta = make_response(jsonify(sessao), 403)
             remover_cookie(resposta)
             return resposta
 
@@ -288,17 +291,11 @@ def verificar_sessao():
             "autenticado": True,
             "tipo_conta": sessao["tipo_conta"],
             "usuario": {
-                "id": sessao["id"],
-                "nome": sessao["nome"],
-                "email": sessao["email"]
-            }
+                "id": sessao["id"], "nome": sessao["nome"], "email": sessao["email"],
+                "telefone": sessao.get("telefone")
+            },
+            "expira_em": sessao.get("expira_em")
         }), 200)
-
-        configurar_cookie(
-            resposta,
-            token,
-            sessao["tipo_conta"]
-        )
 
         return resposta
 
@@ -330,9 +327,9 @@ def logout():
 
             cursor.execute("""
                 UPDATE tbl_sessoes
-                SET revogada_em = NOW()
+                SET expira_em = NOW()
                 WHERE token_hash = %s
-                  AND revogada_em IS NULL
+                  AND expira_em > NOW()
             """, (gerar_hash(token),))
 
             conexao.commit()

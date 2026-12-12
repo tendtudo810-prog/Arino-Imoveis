@@ -1,7 +1,8 @@
+
 (() => {
   "use strict";
 
-  const API_URL = "https://arino-imoveis-api.onrender.com";
+  const API_URL = window.ARINO_API_URL;
   const MAX_PHOTOS = 20;
   const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
 
@@ -676,8 +677,6 @@
     if (!raw) return "";
 
     try {
-      // Caminhos relativos retornados pela API devem apontar para o servidor Flask,
-      // não para o domínio do site institucional.
       const url = new URL(String(raw), `${API_URL}/`);
       if (url.protocol !== "https:" && url.protocol !== "http:") return "";
       return url.href;
@@ -1032,15 +1031,12 @@
         );
       }
 
-      // Evita criar outro imóvel se o cadastro funcionar, mas o upload falhar.
       if ($("propertyId")) $("propertyId").value = String(savedId);
 
       if (selectedPhotos.length) {
         showMessage($("formMessage"), "Dados salvos. Enviando fotografias...");
         const uploadResult = await uploadPhotos(savedId, selectedPhotos);
 
-        // Se uma etapa posterior falhar, as fotos já enviadas não serão reenviadas
-        // na próxima tentativa de salvar.
         if (Array.isArray(uploadResult?.imovel?.fotos)) {
           state.existingPhotos = uploadResult.imovel.fotos;
         } else {
@@ -1138,14 +1134,19 @@
       event.preventDefault();
       swapHighlight();
     });
+
     $("logoutButton")?.addEventListener("click", async (event) => {
       event.preventDefault();
+
       try {
-        await request("/api/auth/logout", { method: "POST" });
-      } catch (_) {
-        // Redireciona mesmo se a sessão já tiver sido encerrada.
+        await request("/api/auth/logout", {
+          method: "POST",
+        });
+      } catch (error) {
+        console.warn("A sessão já pode estar encerrada:", error);
       }
-      window.location.href = "entrar.html";
+
+      window.location.href = "login.html";
     });
   }
 

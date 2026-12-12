@@ -7,6 +7,7 @@ from pathlib import Path
 
 from flask import (
     Blueprint,
+    current_app,
     jsonify,
     request,
     send_from_directory
@@ -370,7 +371,9 @@ def buscar_imovel_por_id(cursor, id_imovel):
             i.titulo_imovel AS titulo,
             i.descricao_imovel AS descricao,
             i.id_categoria,
+            c.nome_categoria AS categoria,
             i.id_finalidade,
+            f.nome_finalidade AS finalidade,
             i.valor_imovel AS preco,
             i.valor_condominio AS valorCondominio,
             i.valor_iptu AS valorIptu,
@@ -401,6 +404,10 @@ def buscar_imovel_por_id(cursor, id_imovel):
         FROM tbl_imoveis i
         LEFT JOIN tbl_enderecos e
             ON e.id_endereco = i.id_endereco
+        LEFT JOIN tbl_categorias_imoveis c
+            ON c.id_categoria = i.id_categoria
+        LEFT JOIN tbl_finalidades_imoveis f
+            ON f.id_finalidade = i.id_finalidade
         WHERE i.id_imovel = %s
     """, (id_imovel,))
 
@@ -457,6 +464,33 @@ def buscar_imovel_por_id(cursor, id_imovel):
 # ==========================================================
 # OPÇÕES PARA CADASTRO
 # ==========================================================
+
+@imoveis_bp.route("/imoveis/<int:id_imovel>", methods=["GET"])
+def obter_imovel_publico(id_imovel):
+    conexao = conectar()
+    if conexao is None:
+        return jsonify({"erro": "Banco de dados indisponível."}), 503
+    cursor = None
+    try:
+        cursor = conexao.cursor(dictionary=True)
+        imovel = buscar_imovel_por_id(cursor, id_imovel)
+        if (
+            imovel is None
+            or imovel.get("status") != "disponivel"
+            or imovel.get("statusPublicacao") != "publicado"
+        ):
+            return jsonify({"erro": "Imóvel não encontrado."}), 404
+        resposta = jsonify({"imovel": imovel})
+        resposta.headers["Cache-Control"] = "no-store"
+        return resposta, 200
+    except Exception:
+        current_app.logger.exception("Erro ao buscar imóvel público id=%s", id_imovel)
+        return jsonify({"erro": "Não foi possível carregar o imóvel."}), 500
+    finally:
+        if cursor is not None:
+            cursor.close()
+        conexao.close()
+
 
 @imoveis_bp.route("/imoveis/opcoes", methods=["GET"])
 def listar_opcoes_imoveis():
@@ -694,7 +728,14 @@ def listar_imoveis_publicos():
                 i.quartos,
                 i.banheiros,
                 i.vagas,
-                i.status_imovel AS status
+                i.status_imovel AS status,
+                (
+                    SELECT d.posicao_destaque
+                    FROM tbl_destaques d
+                    WHERE d.id_imovel = i.id_imovel
+                    ORDER BY d.posicao_destaque ASC
+                    LIMIT 1
+                ) AS posicao_destaque
             FROM tbl_imoveis i
             LEFT JOIN tbl_categorias_imoveis c
                 ON c.id_categoria = i.id_categoria
@@ -889,6 +930,7 @@ def enviar_fotos_imovel(id_imovel):
 
     cursor = None
     arquivos_salvos = []
+    transacao_confirmada = False
 
     try:
         cursor = conexao.cursor(dictionary=True)
@@ -946,8 +988,8 @@ def enviar_fotos_imovel(id_imovel):
             nome_arquivo = f"{uuid.uuid4().hex}.{extensao}"
 
             destino = PASTA_IMAGENS / nome_arquivo
-            arquivo.save(destino)
             arquivos_salvos.append(destino)
+            arquivo.save(destino)
 
             caminho = f"/api/uploads/imoveis/{nome_arquivo}"
             imagem_principal = (
@@ -978,9 +1020,9 @@ def enviar_fotos_imovel(id_imovel):
                 ultima_ordem + indice + 1
             ))
 
-        conexao.commit()
-
         imovel = buscar_imovel_por_id(cursor, id_imovel)
+        conexao.commit()
+        transacao_confirmada = True
 
         return jsonify({
             "mensagem": "Imagens enviadas com sucesso.",
@@ -988,14 +1030,18 @@ def enviar_fotos_imovel(id_imovel):
         }), 201
 
     except Exception as erro:
-        conexao.rollback()
+        try:
+            conexao.rollback()
+        except Exception as erro_rollback:
+            print("Erro ao desfazer transação do upload:", erro_rollback)
 
-        for arquivo_salvo in arquivos_salvos:
-            try:
-                if arquivo_salvo.is_file():
-                    arquivo_salvo.unlink()
-            except OSError as erro_arquivo:
-                print("Não foi possível remover arquivo temporário:", erro_arquivo)
+        if not transacao_confirmada:
+            for arquivo_salvo in arquivos_salvos:
+                try:
+                    if arquivo_salvo.is_file():
+                        arquivo_salvo.unlink()
+                except OSError as erro_arquivo:
+                    print("Não foi possível limpar arquivo de upload:", erro_arquivo)
 
         print("Erro ao enviar imagens do imóvel:", erro)
 
@@ -2001,14 +2047,15 @@ def excluir_imovel(id_imovel):
 
     except Exception as erro:
         conexao.rollback()
-
-        print("Erro ao excluir imóvel:", erro)
-
+        current_app.logger.exception(
+            "Falha ao excluir imovel id=%s", id_imovel
+        )
+        if getattr(erro, "errno", None) in (1451, 1452):
+            return jsonify({
+                "erro": "O banco impediu a exclusao por causa de um registro relacionado. Nenhuma alteracao foi confirmada."
+            }), 409
         return jsonify({
-            "erro": (
-                "Não foi possível excluir o imóvel. "
-                "Verifique se existem outros registros vinculados a ele."
-            )
+            "erro": "Ocorreu um erro interno ao excluir o imovel."
         }), 500
 
     finally:

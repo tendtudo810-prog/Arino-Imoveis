@@ -12,10 +12,13 @@
 
     const grids = {
         destaques: document.querySelector('#imoveis .prop-grid'),
+        procurados: document.querySelector('#procurados .prop-grid'),
         localizados: document.querySelector('#localizados .prop-grid'),
         nobres: document.querySelector('#nobres .prop-grid'),
         disponiveis: document.querySelector('#disponiveis .prop-grid')
     };
+
+    const PER_PAGE = 50;
 
     // =====================================================
     // 2. FUNÇÕES AUXILIARES
@@ -51,6 +54,8 @@
         return [];
     }
 
+    // A API separa categoria (tipo) de finalidade.
+    // Ex.: tipo = Casa; finalidade = Venda.
     function getKind(finalidade) {
         const value = normalize(finalidade);
 
@@ -109,22 +114,26 @@
         });
     }
 
+    // Utiliza os campos efetivamente retornados pela API.
+    // Remove informações repetidas de localização.
     function getLocation(property) {
-        const neighborhood = property.bairro;
-        const city = property.cidade;
-        const state = property.estado;
-
-        const cityState = [city, state]
+        const parts = [
+            property.bairro,
+            property.localizacao,
+            property.cidade,
+            property.estado
+        ]
             .filter(Boolean)
-            .join(' - ');
+            .map(value => String(value).trim())
+            .filter((value, index, array) =>
+                array.findIndex(item =>
+                    normalize(item) === normalize(value)
+                ) === index
+            );
 
-        if (neighborhood && cityState) {
-            return `${neighborhood} · ${cityState}`;
-        }
-
-        return neighborhood ||
-            cityState ||
-            'Localização não informada';
+        return parts.length
+            ? parts.join(' · ')
+            : 'Localização não informada';
     }
 
     function getImage(property) {
@@ -166,12 +175,12 @@
             property.titulo || 'Imóvel sem título'
         );
 
-        const location = escapeHTML(
-            getLocation(property)
-        );
+        const location = escapeHTML(getLocation(property));
 
+        // Finalidade determina o comportamento do filtro.
         const kind = getKind(property.finalidade);
 
+        // Tipo continua sendo a categoria exibida no card.
         const tag = escapeHTML(
             property.tipo || 'Imóvel'
         );
@@ -203,7 +212,7 @@
             >`
             : '';
 
-        const propertyId = encodeURIComponent(property.id);
+        const propertyId = encodeURIComponent(property.id ?? '');
 
         return `
             <div class="prop-item reveal"
@@ -256,13 +265,16 @@
     // 4. RENDERIZAÇÃO DAS SEÇÕES
     // =====================================================
 
-    function renderGrid(grid, properties) {
+    function renderGrid(grid, properties, emptyMessage) {
         if (!grid) return;
 
         if (!properties.length) {
             grid.innerHTML = `
                 <p style="grid-column:1/-1;">
-                    Nenhum imóvel disponível nesta seção no momento.
+                    ${escapeHTML(
+                        emptyMessage ||
+                        'Nenhum imóvel disponível nesta seção no momento.'
+                    )}
                 </p>
             `;
 
@@ -278,46 +290,64 @@
     // 5. COMUNICAÇÃO COM A API
     // =====================================================
 
-    async function fetchJSON(endpoint) {
-        const response = await fetch(`${API_BASE}${endpoint}`);
+    async function requestJSON(endpoint) {
+        const response = await fetch(`${API_BASE}${endpoint}`, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json'
+            }
+        });
 
         if (!response.ok) {
             throw new Error(
-                `Erro ao carregar dados da API: ${response.status}`
+                `Erro ao carregar ${endpoint}: HTTP ${response.status}`
             );
         }
 
         return response.json();
     }
 
+    // Busca os imóveis selecionados pelo administrador.
     async function fetchFeaturedProperties() {
-        const payload = await fetchJSON('/api/imoveis/destaques');
+        const payload = await requestJSON('/api/imoveis/destaques');
 
         return getList(payload);
     }
 
-    async function fetchAllPublicProperties() {
-        const perPage = 50;
-
-        const firstPayload = await fetchJSON(
-            `/api/imoveis?page=1&per_page=${perPage}`
+    // Percorre todas as páginas da listagem pública.
+    async function fetchAllProperties() {
+        const firstPayload = await requestJSON(
+            `/api/imoveis?page=1&per_page=${PER_PAGE}`
         );
 
-        const properties = getList(firstPayload);
+        const firstPage = getList(firstPayload);
 
-        const totalPages = Number(
-            firstPayload?.paginacao?.total_paginas
-        ) || 1;
+        const totalPages = Math.max(
+            1,
+            Number(firstPayload?.paginacao?.total_paginas) || 1
+        );
 
-        for (let page = 2; page <= totalPages; page++) {
-            const payload = await fetchJSON(
-                `/api/imoveis?page=${page}&per_page=${perPage}`
-            );
-
-            properties.push(...getList(payload));
+        if (totalPages === 1) {
+            return firstPage;
         }
 
-        return properties;
+        const remainingPages = await Promise.all(
+            Array.from(
+                { length: totalPages - 1 },
+                (_, index) => index + 2
+            ).map(async page => {
+                const payload = await requestJSON(
+                    `/api/imoveis?page=${page}&per_page=${PER_PAGE}`
+                );
+
+                return getList(payload);
+            })
+        );
+
+        return [
+            ...firstPage,
+            ...remainingPages.flat()
+        ];
     }
 
     // =====================================================
@@ -326,11 +356,12 @@
 
     async function loadProperties() {
         try {
+            // Carrega os anúncios e os destaques simultaneamente.
             const [
                 allProperties,
                 featuredProperties
             ] = await Promise.all([
-                fetchAllPublicProperties(),
+                fetchAllProperties(),
                 fetchFeaturedProperties()
             ]);
 
@@ -342,12 +373,21 @@
                 featuredProperties
             );
 
-            // BEM LOCALIZADOS
-            // Imóveis que possuem bairro ou cidade cadastrados.
+            // MAIS PROCURADOS
+            // Depende de uma futura métrica de visualizações.
+            renderGrid(
+                grids.procurados,
+                [],
+                'Em breve, você poderá conferir os imóveis mais procurados.'
+            );
 
+            // BEM LOCALIZADOS
+            // Imóveis que possuem informações de localização.
             const wellLocated = allProperties
                 .filter(property =>
-                    property.bairro || property.cidade
+                    property.bairro ||
+                    property.localizacao ||
+                    property.cidade
                 )
                 .sort((a, b) =>
                     getLocation(a).localeCompare(
@@ -362,7 +402,7 @@
             );
 
             // MAIS NOBRES
-            // Imóveis organizados pelo maior preço.
+            // Imóveis organizados pelo maior preço cadastrado.
 
             const premiumProperties = [...allProperties]
                 .sort((a, b) =>
@@ -376,12 +416,16 @@
             );
 
             // DISPONÍVEIS
-            // A API pública já retorna somente imóveis
-            // publicados e disponíveis.
+            // A API pública já retorna somente imóveis publicados
+            // e disponíveis.
 
             renderGrid(
                 grids.disponiveis,
                 allProperties
+            );
+
+            console.info(
+                `[Arino Imóveis] ${allProperties.length} imóveis carregados.`
             );
 
         } catch (error) {

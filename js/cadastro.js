@@ -1,54 +1,105 @@
 
-const formulario = document.getElementById("cadastro-form");
+(function () {
+  "use strict";
 
-const campoNome = document.getElementById("nome");
-const campoEmail = document.getElementById("email");
-const campoSenha = document.getElementById("password");
-const campoConfirmarSenha = document.getElementById("confirm-password");
+  var formulario = document.getElementById("cadastro-form");
+  var mensagem = document.getElementById("cadastro-mensagem");
 
-formulario.addEventListener("submit", async function (evento) {
+  if (!formulario || !mensagem) {
+    console.error("Elementos do formulário de cadastro não encontrados.");
+    return;
+  }
+
+  var botao = formulario.querySelector('button[type="submit"]');
+  var labelBotao = botao ? botao.querySelector("span") : null;
+
+  function mostrarMensagem(texto, erro) {
+    mensagem.textContent = texto || "";
+    mensagem.classList.toggle("is-error", Boolean(erro));
+  }
+
+  formulario.addEventListener("submit", async function (evento) {
     evento.preventDefault();
 
-    const nome = campoNome.value.trim();
-    const email = campoEmail.value.trim();
-    const senha = campoSenha.value;
-    const confirmarSenha = campoConfirmarSenha.value;
+    var nome = document.getElementById("nome").value.trim();
+    var email = document.getElementById("email").value.trim();
+    var senha = document.getElementById("password").value;
+    var confirmarSenha = document.getElementById("confirm-password").value;
 
-    // Validação dos campos
     if (!nome || !email || !senha || !confirmarSenha) {
-        alert("Preencha todos os campos.");
-        return;
+      mostrarMensagem("Preencha todos os campos.", true);
+      return;
+    }
+
+    if (nome.length > 150 || email.length > 254) {
+      mostrarMensagem(
+        "O nome pode ter até 150 caracteres e o e-mail até 254.",
+        true
+      );
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      mostrarMensagem("Informe um e-mail válido.", true);
+      return;
+    }
+
+    if (senha.length < 8 || senha.length > 1024) {
+      mostrarMensagem("A senha precisa ter entre 8 e 1024 caracteres.", true);
+      return;
     }
 
     if (senha !== confirmarSenha) {
-        alert("As senhas não coincidem!");
-        return;
+      mostrarMensagem("As senhas não coincidem.", true);
+      return;
     }
 
-    if (senha.length < 8) {
-        alert("A senha precisa ter pelo menos 8 caracteres.");
-        return;
-    }
+    if (botao && botao.disabled) return;
 
-    // Organiza os dados para envio
-    const dadosUsuario = {
-        nome: nome,
-        email: email,
-        senha: senha
-    };
+    if (botao) botao.disabled = true;
+    if (labelBotao) labelBotao.textContent = "Criando sua conta...";
+    mostrarMensagem("Enviando seu cadastro...");
 
     try {
-        const resultado = await apiFetch("/api/usuarios", {
-            method: "POST",
-            body: JSON.stringify(dadosUsuario)
-        });
+      var resposta = await fetch(window.ARINO_API_URL + "/api/usuarios", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        credentials: "include",
+        cache: "no-store",
+        body: JSON.stringify({
+          nome: nome,
+          email: email,
+          senha: senha
+        })
+      });
 
-        alert(resultado.mensagem || "Cadastro realizado com sucesso!");
+      var resultado = await resposta.json().catch(function () {
+        return {};
+      });
 
-        formulario.reset();
+      if (!resposta.ok) {
+        mostrarMensagem(
+          resultado.erro || resultado.mensagem ||
+          "Não foi possível realizar o cadastro.",
+          true
+        );
+        return;
+      }
+
+      mostrarMensagem("Conta criada. Redirecionando para os imóveis...");
+      window.location.assign("imoveis.html");
 
     } catch (erro) {
-        console.error("Erro ao realizar cadastro:", erro);
-        alert(erro.message || "Não foi possível conectar ao servidor.");
+      console.error("Erro ao realizar cadastro:", erro);
+      mostrarMensagem(
+        "Não foi possível conectar ao servidor. Tente novamente.",
+        true
+      );
+    } finally {
+      if (botao) botao.disabled = false;
+      if (labelBotao) labelBotao.textContent = "Criar conta";
     }
-});
+  });
+})();

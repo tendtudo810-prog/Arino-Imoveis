@@ -75,6 +75,9 @@
   var sections = Array.prototype.slice.call(
     document.querySelectorAll("main section.section")
   );
+  var items = Array.prototype.slice.call(
+    document.querySelectorAll("main .prop-item")
+  );
   var timer;
 
   function runFilter() {

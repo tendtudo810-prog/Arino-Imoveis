@@ -7,3 +7,12 @@ backend/data/imoveis.json.backup
 backend/node_modules/
 backend/uploads/
 backend/migrations/exports/
+
+# Arquivos temporários do Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ambientes virtuais
+.venv/
+venv/

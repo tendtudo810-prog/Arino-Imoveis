@@ -1,6 +1,12 @@
-
 (function configureApi() {
-    'use strict';
+  'use strict';
 
-    window.ARINO_API_URL = 'https://arino-imoveis-api.onrender.com';
+  const host = window.location.hostname;
+  const isLocal = host === 'localhost' || host === '127.0.0.1';
+
+  window.ARINO_API_URL = window.ARINO_API_URL || (
+    isLocal
+      ? `http://${host}:5000`
+      : 'https://arino-imoveis-api.onrender.com'
+  );
 })();
