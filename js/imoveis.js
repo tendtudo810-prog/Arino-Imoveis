@@ -315,7 +315,7 @@
     }
 
     // Percorre todas as páginas da listagem pública.
-    async function fetchAllProperties() {
+    async function fetchAllProperties(onFirstPage) {
         const firstPayload = await requestJSON(
             `/api/imoveis?page=1&per_page=${PER_PAGE}`
         );
@@ -326,6 +326,8 @@
             1,
             Number(firstPayload?.paginacao?.total_paginas) || 1
         );
+
+        if (onFirstPage) onFirstPage(firstPage);
 
         if (totalPages === 1) {
             return firstPage;
@@ -354,75 +356,27 @@
     // 6. ORGANIZAÇÃO DOS IMÓVEIS
     // =====================================================
 
+    function renderPropertyGroups(allProperties, featuredProperties) {
+        renderGrid(grids.destaques, featuredProperties);
+        renderGrid(grids.procurados, [], 'Em breve, você poderá conferir os imóveis mais procurados.');
+        const wellLocated = allProperties
+            .filter(property => property.bairro || property.localizacao || property.cidade)
+            .sort((a, b) => getLocation(a).localeCompare(getLocation(b), 'pt-BR'));
+        renderGrid(grids.localizados, wellLocated);
+        const premiumProperties = [...allProperties]
+            .sort((a, b) => getPriceValue(b.preco) - getPriceValue(a.preco));
+        renderGrid(grids.nobres, premiumProperties);
+        renderGrid(grids.disponiveis, allProperties);
+    }
+
     async function loadProperties() {
         try {
-            // Carrega os anúncios e os destaques simultaneamente.
-            const [
-                allProperties,
-                featuredProperties
-            ] = await Promise.all([
-                fetchAllProperties(),
-                fetchFeaturedProperties()
-            ]);
-
-            // EM ALTA
-            // Imóveis selecionados pelo administrador.
-
-            renderGrid(
-                grids.destaques,
-                featuredProperties
-            );
-
-            // MAIS PROCURADOS
-            // Depende de uma futura métrica de visualizações.
-            renderGrid(
-                grids.procurados,
-                [],
-                'Em breve, você poderá conferir os imóveis mais procurados.'
-            );
-
-            // BEM LOCALIZADOS
-            // Imóveis que possuem informações de localização.
-            const wellLocated = allProperties
-                .filter(property =>
-                    property.bairro ||
-                    property.localizacao ||
-                    property.cidade
-                )
-                .sort((a, b) =>
-                    getLocation(a).localeCompare(
-                        getLocation(b),
-                        'pt-BR'
-                    )
-                );
-
-            renderGrid(
-                grids.localizados,
-                wellLocated
-            );
-
-            // MAIS NOBRES
-            // Imóveis organizados pelo maior preço cadastrado.
-
-            const premiumProperties = [...allProperties]
-                .sort((a, b) =>
-                    getPriceValue(b.preco) -
-                    getPriceValue(a.preco)
-                );
-
-            renderGrid(
-                grids.nobres,
-                premiumProperties
-            );
-
-            // DISPONÍVEIS
-            // A API pública já retorna somente imóveis publicados
-            // e disponíveis.
-
-            renderGrid(
-                grids.disponiveis,
-                allProperties
-            );
+            const featuredPromise = fetchFeaturedProperties();
+            const allPromise = fetchAllProperties(function (firstPage) {
+                featuredPromise.then(function (featured) { renderPropertyGroups(firstPage, featured); }).catch(function () {});
+            });
+            const [allProperties, featuredProperties] = await Promise.all([allPromise, featuredPromise]);
+            renderPropertyGroups(allProperties, featuredProperties);
 
             console.info(
                 `[Arino Imóveis] ${allProperties.length} imóveis carregados.`

@@ -10,6 +10,46 @@
   var favoriteMessage = document.getElementById('im-favorite-message');
   var favorite = false;
   var favoriteBusy = false;
+  var galleryPhotos = [];
+  var galleryIndex = 0;
+  var galleryScale = 1;
+  var viewer = document.createElement('div');
+  viewer.className = 'im-viewer';
+  viewer.hidden = true;
+  viewer.setAttribute('role', 'dialog');
+  viewer.setAttribute('aria-modal', 'true');
+  viewer.setAttribute('aria-label', 'Visualizador de fotos do imóvel');
+  viewer.innerHTML = '<button class="im-viewer-close" type="button" aria-label="Fechar">×</button><button class="im-viewer-prev" type="button" aria-label="Foto anterior">‹</button><img class="im-viewer-image" alt=""><button class="im-viewer-next" type="button" aria-label="Próxima foto">›</button><div class="im-viewer-tools"><button type="button" data-zoom="-1" aria-label="Reduzir">−</button><span class="im-viewer-count"></span><button type="button" data-zoom="1" aria-label="Ampliar">+</button></div>';
+  document.body.appendChild(viewer);
+  var viewerImage = viewer.querySelector('.im-viewer-image');
+  function updateViewer() {
+    var photo = galleryPhotos[galleryIndex];
+    if (!photo) return;
+    galleryScale = 1;
+    viewerImage.src = photo.url;
+    viewerImage.alt = photo.alt;
+    viewerImage.style.transform = 'scale(1)';
+    viewer.querySelector('.im-viewer-count').textContent = (galleryIndex + 1) + ' / ' + galleryPhotos.length;
+    viewer.querySelector('.im-viewer-prev').hidden = galleryPhotos.length < 2;
+    viewer.querySelector('.im-viewer-next').hidden = galleryPhotos.length < 2;
+  }
+  function closeViewer() { viewer.hidden = true; document.body.classList.remove('im-viewer-open'); }
+  function moveViewer(step) { galleryIndex = (galleryIndex + step + galleryPhotos.length) % galleryPhotos.length; updateViewer(); }
+  function openViewer(index) { if (!galleryPhotos.length) return; galleryIndex = index; updateViewer(); viewer.hidden = false; document.body.classList.add('im-viewer-open'); viewer.querySelector('.im-viewer-close').focus(); }
+  viewer.addEventListener('click', function (event) {
+    if (event.target === viewer) closeViewer();
+    if (event.target.closest('.im-viewer-close')) closeViewer();
+    if (event.target.closest('.im-viewer-prev')) moveViewer(-1);
+    if (event.target.closest('.im-viewer-next')) moveViewer(1);
+    var zoom = event.target.closest('[data-zoom]');
+    if (zoom) { galleryScale = Math.max(1, Math.min(4, galleryScale + Number(zoom.dataset.zoom) * 0.5)); viewerImage.style.transform = 'scale(' + galleryScale + ')'; }
+  });
+  document.addEventListener('keydown', function (event) {
+    if (viewer.hidden) return;
+    if (event.key === 'Escape') closeViewer();
+    if (event.key === 'ArrowLeft') moveViewer(-1);
+    if (event.key === 'ArrowRight') moveViewer(1);
+  });
 
   function onScroll() {
     var y = window.scrollY || 0;
@@ -88,6 +128,7 @@
   function renderPhotos(property) {
     var photos = Array.isArray(property.fotos) ? property.fotos : [];
     var usable = photos.map(function (photo) { return { url: photoUrl(photo.url), alt: property.titulo || 'Foto do imóvel' }; }).filter(function (photo) { return photo.url; });
+    galleryPhotos = usable;
     var gallery = document.getElementById('im-thumbs');
     gallery.replaceChildren();
     if (!usable.length) return;
@@ -97,6 +138,7 @@
       button.setAttribute('aria-label', 'Ver foto ' + (index + 1));
       button.setAttribute('aria-pressed', 'false');
       button.dataset.src = photo.url;
+      button.dataset.index = String(index);
       var image = document.createElement('img');
       image.src = photo.url;
       image.alt = '';
@@ -107,6 +149,17 @@
       gallery.appendChild(button);
     });
     showPhoto(usable[0].url, usable[0].alt, gallery.firstElementChild);
+    var stage = document.getElementById('stage');
+    stage.tabIndex = 0;
+    stage.setAttribute('role', 'button');
+    stage.setAttribute('aria-label', 'Ampliar foto do imóvel');
+    stage.onclick = function () {
+      var active = gallery.querySelector('.is-active');
+      openViewer(active ? Number(active.dataset.index) : 0);
+    };
+    stage.onkeydown = function (event) {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); stage.click(); }
+    };
   }
   function renderProperty(property) {
     var address = [property.logradouro, property.numero, property.complemento, property.bairro, property.cidade, property.estado]
@@ -119,7 +172,6 @@
     ['quartos', 'suites', 'banheiros', 'vagas'].forEach(function (key) { setField(key, property[key], '—'); });
     setField('valorCondominio', money(property.valorCondominio));
     setField('valorIptu', money(property.valorIptu));
-    setField('codigo', property.codigo);
     setField('aceitaFinanciamento', yesNo(property.aceitaFinanciamento));
     setField('aceitaPermuta', yesNo(property.aceitaPermuta));
     setField('descricao', property.descricao, 'Descrição não informada.');
@@ -129,7 +181,7 @@
     var area = document.querySelector('#im-mobile-bar [data-field="area"]');
     if (area) area.textContent = property.area == null ? '—' : property.area + ' m²';
     renderPhotos(property);
-    var whatsapp = 'https://wa.me/5561996973773?text=' + encodeURIComponent('Olá! Tenho interesse no imóvel ' + (property.codigo || property.titulo || property.id));
+    var whatsapp = 'https://wa.me/5561996973773?text=' + encodeURIComponent('Olá! Tenho interesse no imóvel ' + (property.titulo || property.id));
     document.querySelectorAll('#im-whatsapp, #im-whatsapp-mobile').forEach(function (link) { link.href = whatsapp; });
     document.title = (property.titulo || 'Detalhes do imóvel') + ' | Arino Imóveis';
   }

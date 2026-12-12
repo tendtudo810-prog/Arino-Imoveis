@@ -8,6 +8,7 @@
     <title>Detalhes do imóvel | Arino Imóveis</title>
     <link rel="stylesheet" href="css/imovel.css">
     <link rel="stylesheet" href="css/auth-header.css">
+    <link rel="preconnect" href="https://arino-imoveis-api.onrender.com" crossorigin>
 </head>
 
 <body class="pg-imovel">
@@ -145,7 +146,6 @@
                     <dl class="im-facts">
                         <div data-detail="valorCondominio"><dt>Condomínio</dt><dd data-field="valorCondominio">—</dd></div>
                         <div data-detail="valorIptu"><dt>IPTU</dt><dd data-field="valorIptu">—</dd></div>
-                        <div data-detail="codigo"><dt>Código do imóvel</dt><dd data-field="codigo">—</dd></div>
                         <div data-detail="aceitaFinanciamento"><dt>Financiamento</dt><dd data-field="aceitaFinanciamento">—</dd></div>
                         <div data-detail="aceitaPermuta"><dt>Permuta</dt><dd data-field="aceitaPermuta">—</dd></div>
                     </dl>
@@ -159,7 +159,7 @@
                 </section>
             </div>
 
-            <aside class="im-aside" id="contato" aria-labelledby="t-contato">
+            <aside class="im-aside" id="contato" aria-label="Contato e preço">
                 <div class="im-card">
                     <p class="im-price-label" data-field="finalidade">Valor do imóvel</p>
                     <p class="im-price" data-field="preco">—</p>
@@ -174,7 +174,6 @@
                         target="_blank" rel="noopener noreferrer">
                         Agendar visita pelo WhatsApp
                     </a>
-                    <h2 id="t-contato" class="im-card-h">Fale com a Arino Imóveis</h2>
                 </div>
             </aside>
         </div>
@@ -204,8 +203,8 @@
             target="_blank" rel="noopener noreferrer">Agendar visita</a>
     </div>
 
-    <script src="js/config.js"></script>
-    <script src="js/usuario-logado.js"></script>
-    <script src="js/imovel.js"></script>
+    <script src="js/config.js" defer></script>
+    <script src="js/usuario-logado.js" defer></script>
+    <script src="js/imovel.js" defer></script>
 </body>
 </html>

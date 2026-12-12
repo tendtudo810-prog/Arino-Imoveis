@@ -104,7 +104,8 @@ def caminho_publico_imagem(caminho):
 
 @imoveis_bp.route("/uploads/imoveis/<path:nome_arquivo>", methods=["GET"])
 def servir_imagem_imovel(nome_arquivo):
-    return send_from_directory(PASTA_IMAGENS, nome_arquivo)
+    # Os uploads recebem nomes UUID novos; uma imagem publicada nunca é sobrescrita.
+    return send_from_directory(PASTA_IMAGENS, nome_arquivo, max_age=31536000)
 
 
 # ==========================================================
@@ -480,6 +481,8 @@ def obter_imovel_publico(id_imovel):
             or imovel.get("statusPublicacao") != "publicado"
         ):
             return jsonify({"erro": "Imóvel não encontrado."}), 404
+        # O código é um identificador interno e não faz parte da visualização pública.
+        imovel.pop("codigo", None)
         resposta = jsonify({"imovel": imovel})
         resposta.headers["Cache-Control"] = "no-store"
         return resposta, 200
@@ -704,7 +707,6 @@ def listar_imoveis_publicos():
         cursor.execute(f"""
             SELECT
                 i.id_imovel AS id,
-                i.codigo_imovel AS codigo,
                 i.titulo_imovel AS titulo,
                 i.valor_imovel AS preco,
                 c.nome_categoria AS tipo,
@@ -759,7 +761,7 @@ def listar_imoveis_publicos():
             )
 
         total_paginas = (total + per_page - 1) // per_page
-        return jsonify({
+        resposta = jsonify({
             "imoveis": imoveis,
             "total": total,
             "paginacao": {
@@ -767,7 +769,10 @@ def listar_imoveis_publicos():
                 "per_page": per_page,
                 "total_paginas": total_paginas
             }
-        }), 200
+        })
+        # TTL curto reduz consultas repetidas sem esconder anúncios novos por muito tempo.
+        resposta.headers["Cache-Control"] = "public, max-age=5, must-revalidate"
+        return resposta, 200
 
     except Exception as erro:
         print("Erro ao listar imóveis públicos:", erro)
@@ -795,7 +800,6 @@ def listar_imoveis_destaques():
             SELECT
                 d.posicao_destaque AS posicao,
                 i.id_imovel AS id,
-                i.codigo_imovel AS codigo,
                 i.titulo_imovel AS titulo,
                 i.valor_imovel AS preco,
                 i.status_imovel AS status,
@@ -851,7 +855,9 @@ def listar_imoveis_destaques():
                 destaque["imagemPrincipal"]
             )
 
-        return jsonify(destaques), 200
+        resposta = jsonify(destaques)
+        resposta.headers["Cache-Control"] = "public, max-age=5, must-revalidate"
+        return resposta, 200
 
     except Exception as erro:
         print("Erro ao listar imóveis em destaque:", erro)
