@@ -2,6 +2,7 @@
 from flask import Flask, g
 from flask_cors import CORS
 
+from app.database.connection import conectar, cursor_com_tempo, fechar_recursos
 from app.routes.imoveis import imoveis_bp
 from app.routes.usuarios import usuarios_bp
 from app.routes.auth import auth_bp
@@ -58,8 +59,6 @@ def create_app():
 
     @app.route("/api/health", methods=["GET"])
     def health():
-        from app.database.connection import conectar
-
         conexao = conectar()
 
         if conexao is None:
@@ -68,11 +67,11 @@ def create_app():
                 "database": "offline"
             }, 503
 
+        cursor = None
         try:
-            cursor = conexao.cursor()
+            cursor = cursor_com_tempo(conexao)
             cursor.execute("SELECT DATABASE()")
             banco = cursor.fetchone()[0]
-            cursor.close()
 
             return {
                 "api": "online",
@@ -88,6 +87,6 @@ def create_app():
             }, 503
 
         finally:
-            conexao.close()
+            fechar_recursos(conexao, cursor)
 
     return app

@@ -6,7 +6,7 @@ from datetime import timedelta
 from flask import Blueprint, request, jsonify, make_response
 from werkzeug.security import check_password_hash
 
-from app.database.connection import conectar
+from app.database.connection import conectar, cursor_com_tempo, fechar_recursos
 from app.services.autenticacao import obter_sessao
 
 
@@ -160,7 +160,7 @@ def login():
     cursor = None
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         conta, tipo_conta = verificar_credenciais(
             cursor, email, senha
@@ -261,10 +261,7 @@ def login():
         }), 500
 
     finally:
-        if cursor is not None:
-            cursor.close()
-
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 @auth_bp.route("/api/auth/me", methods=["GET"])
@@ -323,7 +320,7 @@ def logout():
         cursor = None
 
         try:
-            cursor = conexao.cursor()
+            cursor = cursor_com_tempo(conexao)
 
             cursor.execute("""
                 UPDATE tbl_sessoes
@@ -343,10 +340,7 @@ def logout():
             }), 500
 
         finally:
-            if cursor is not None:
-                cursor.close()
-
-            conexao.close()
+            fechar_recursos(conexao, cursor)
 
     resposta = make_response(jsonify({
         "mensagem": "Sessão encerrada."

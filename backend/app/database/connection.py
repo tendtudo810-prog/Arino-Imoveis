@@ -1,15 +1,26 @@
 
-import mysql.connector
-from mysql.connector import Error
-from dotenv import load_dotenv
-from pathlib import Path
 import os
 import re
+from pathlib import Path
+from threading import Lock
+from time import perf_counter, sleep
+from typing import Any, Optional
 from urllib.parse import unquote, urlsplit
+
+from dotenv import load_dotenv
+from flask import has_request_context, request
+from mysql.connector import Error
+from mysql.connector.errors import PoolError
+from mysql.connector.pooling import MySQLConnectionPool, PooledMySQLConnection
 
 # Localiza o diretório backend
 BASE_DIR = Path(__file__).resolve().parents[2]
 CA_CERTIFICATE = BASE_DIR / "certificates" / "ca.pem"
+DEFAULT_POOL_SIZE = 5
+DEFAULT_POOL_ACQUIRE_TIMEOUT = 5.0
+DEFAULT_POOL_RETRY_INTERVAL = 0.05
+_connection_pool: Optional[MySQLConnectionPool] = None
+_pool_lock = Lock()
 
 # Carrega as variáveis de ambiente
 load_dotenv(BASE_DIR / ".env", override=False)
@@ -102,77 +113,303 @@ def _sanitizar_mensagem_mysql(mensagem, parametros):
     return mensagem
 
 
-def _fechar_conexao_seguro(conexao):
-    if conexao is not None:
-        try:
-            conexao.close()
-        except Error:
-            pass
-
-
-def conectar():
-    conexao = None
-    parametros = None
-
+def fechar_recursos(conexao: Any, cursor: Any = None) -> None:
     try:
-        parametros = _obter_parametros_conexao()
-        database_url_configurada = bool(os.getenv("DATABASE_URL", "").strip())
-        caminho_ca_configurado = os.getenv("DB_SSL_CA", "").strip()
+        if cursor is not None:
+            try:
+                cursor.close()
+            except Exception as erro:
+                print(
+                    "[db-cleanup] event=cursor_close "
+                    f"result=erro tipo={type(erro).__name__}"
+                )
+    finally:
+        if conexao is not None:
+            try:
+                conexao.close()
+            except Exception as erro:
+                print(
+                    "[db-cleanup] event=connection_close "
+                    f"result=erro tipo={type(erro).__name__}"
+                )
 
-        if database_url_configurada or caminho_ca_configurado:
-            certificado_ca = (
-                Path(caminho_ca_configurado).expanduser()
-                if caminho_ca_configurado
-                else CA_CERTIFICATE
+
+def _ler_inteiro_positivo(nome: str, padrao: int) -> int:
+    valor = os.getenv(nome, "").strip()
+    if not valor:
+        return padrao
+    try:
+        convertido = int(valor)
+    except ValueError:
+        raise ValueError(f"Configuração {nome} inválida.") from None
+    if convertido < 1:
+        raise ValueError(f"Configuração {nome} inválida.")
+    return convertido
+
+
+def _ler_float_positivo(nome: str, padrao: float) -> float:
+    valor = os.getenv(nome, "").strip()
+    if not valor:
+        return padrao
+    try:
+        convertido = float(valor)
+    except ValueError:
+        raise ValueError(f"Configuração {nome} inválida.") from None
+    if not 0 < convertido <= 60:
+        raise ValueError(f"Configuração {nome} inválida.")
+    return convertido
+
+
+def _ler_booleano(nome: str) -> Optional[bool]:
+    valor = os.getenv(nome, "").strip().lower()
+    if not valor:
+        return None
+    if valor in {"1", "true", "yes", "on"}:
+        return True
+    if valor in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(f"Configuração {nome} inválida.")
+
+
+def _obter_configuracao_pool():
+    return {
+        "pool_size": _ler_inteiro_positivo("DB_POOL_SIZE", DEFAULT_POOL_SIZE),
+        "acquire_timeout": _ler_float_positivo(
+            "DB_POOL_ACQUIRE_TIMEOUT",
+            DEFAULT_POOL_ACQUIRE_TIMEOUT
+        ),
+        "retry_interval": _ler_float_positivo(
+            "DB_POOL_RETRY_INTERVAL",
+            DEFAULT_POOL_RETRY_INTERVAL
+        ),
+    }
+
+
+def _configurar_tls(parametros: dict[str, Any]) -> None:
+    ssl_enabled = _ler_booleano("DB_SSL_ENABLED")
+    caminho_ca = os.getenv("DB_SSL_CA", "").strip()
+
+    if ssl_enabled is None:
+        ssl_enabled = bool(caminho_ca)
+
+    if not ssl_enabled:
+        return
+
+    certificado_ca = (
+        Path(caminho_ca).expanduser()
+        if caminho_ca
+        else CA_CERTIFICATE
+    )
+    if not certificado_ca.is_absolute():
+        certificado_ca = BASE_DIR / certificado_ca
+
+    parametros.update({
+        "ssl_ca": str(certificado_ca),
+        "ssl_verify_cert": True,
+        "ssl_verify_identity": True
+    })
+
+
+class CursorMedido:
+    def __init__(self, cursor: Any, endpoint: str) -> None:
+        self._cursor = cursor
+        self._endpoint = endpoint
+        self._query_index = 0
+
+    def _medir(
+        self,
+        evento: str,
+        operacao: str,
+        metodo: Any,
+        *args: Any,
+        **kwargs: Any
+    ) -> Any:
+        inicio = perf_counter()
+        resultado = "sucesso"
+        try:
+            return metodo(*args, **kwargs)
+        except Exception:
+            resultado = "erro"
+            raise
+        finally:
+            duracao_ms = (perf_counter() - inicio) * 1000
+            print(
+                f"[db-performance] event={evento} "
+                f"endpoint={self._endpoint} "
+                f"query_index={self._query_index} operation={operacao} "
+                f"duration_ms={duracao_ms:.2f} result={resultado}"
             )
-            if not certificado_ca.is_absolute():
-                certificado_ca = BASE_DIR / certificado_ca
+
+    def execute(self, *args: Any, **kwargs: Any) -> Any:
+        self._query_index += 1
+        return self._medir(
+            "sql",
+            "execute",
+            self._cursor.execute,
+            *args,
+            **kwargs
+        )
+
+    def executemany(self, *args: Any, **kwargs: Any) -> Any:
+        self._query_index += 1
+        return self._medir(
+            "sql",
+            "executemany",
+            self._cursor.executemany,
+            *args,
+            **kwargs
+        )
+
+    def fetchone(self) -> Any:
+        return self._medir("sql_fetch", "fetchone", self._cursor.fetchone)
+
+    def fetchmany(self, *args: Any, **kwargs: Any) -> Any:
+        return self._medir(
+            "sql_fetch",
+            "fetchmany",
+            self._cursor.fetchmany,
+            *args,
+            **kwargs
+        )
+
+    def fetchall(self) -> Any:
+        return self._medir("sql_fetch", "fetchall", self._cursor.fetchall)
+
+    def __getattr__(self, nome: str) -> Any:
+        return getattr(self._cursor, nome)
+
+
+def cursor_com_tempo(conexao: Any, **kwargs: Any) -> CursorMedido:
+    endpoint = (
+        request.endpoint or "unknown"
+        if has_request_context()
+        else "background"
+    )
+    return CursorMedido(conexao.cursor(**kwargs), endpoint)
+
+
+def _obter_pool() -> Optional[MySQLConnectionPool]:
+    global _connection_pool
+
+    if _connection_pool is not None:
+        return _connection_pool
+
+    with _pool_lock:
+        if _connection_pool is not None:
+            return _connection_pool
+
+        inicio = perf_counter()
+        parametros = None
+
+        try:
+            parametros = _obter_parametros_conexao()
+            pool_config = _obter_configuracao_pool()
+            _configurar_tls(parametros)
 
             parametros.update({
-                "ssl_ca": str(certificado_ca),
-                "ssl_verify_cert": True,
-                "ssl_verify_identity": True
+                "connection_timeout": 10,
+                "use_pure": True
             })
 
-        conexao = mysql.connector.connect(
-            **parametros,
-            connection_timeout=10,
-            use_pure=True
-        )
+            pool = MySQLConnectionPool(
+                pool_name="arino_imoveis",
+                pool_size=pool_config["pool_size"],
+                pool_reset_session=True,
+                **parametros
+            )
+            _connection_pool = pool
+            duracao_ms = (perf_counter() - inicio) * 1000
+            print(
+                "[db-performance] event=pool_init "
+                f"duration_ms={duracao_ms:.2f} pool_size={pool_config['pool_size']}"
+            )
+            return pool
 
-        if conexao.is_connected():
-            print("Conexão com o banco de dados estabelecida!")
+        except PoolError as erro:
+            print(
+                "Erro MySQL ao inicializar o pool: "
+                f"tipo={type(erro).__name__}, "
+                f"duration_ms={(perf_counter() - inicio) * 1000:.2f}, "
+                f"msg={_sanitizar_mensagem_mysql(str(erro), parametros)}"
+            )
+            return None
+
+        except Error as erro:
+            mensagem = _sanitizar_mensagem_mysql(
+                getattr(erro, "msg", None) or str(erro),
+                parametros
+            )
+            print(
+                "Erro MySQL ao inicializar o pool: "
+                f"tipo={type(erro).__name__}, "
+                f"errno={getattr(erro, 'errno', None)}, "
+                f"sqlstate={getattr(erro, 'sqlstate', None)}, "
+                f"duration_ms={(perf_counter() - inicio) * 1000:.2f}, "
+                f"msg={mensagem}"
+            )
+            return None
+
+        except (UnicodeError, ValueError):
+            origem = (
+                "DATABASE_URL"
+                if os.getenv("DATABASE_URL", "").strip()
+                else "variáveis DB_*"
+            )
+            print(
+                "Erro de configuração do banco: "
+                f"duration_ms={(perf_counter() - inicio) * 1000:.2f}; "
+                f"a configuração de {origem} é inválida."
+            )
+            return None
+
+
+def conectar() -> Optional[PooledMySQLConnection]:
+    pool = _obter_pool()
+    if pool is None:
+        return None
+
+    inicio = perf_counter()
+    try:
+        pool_config = _obter_configuracao_pool()
+    except (UnicodeError, ValueError):
+        print(
+            "[db-performance] event=pool_acquire "
+            "duration_ms=0.00 result=erro "
+            "motivo=configuracao_pool_invalida"
+        )
+        return None
+    deadline = inicio + pool_config["acquire_timeout"]
+
+    while True:
+        try:
+            conexao = pool.get_connection()
+            print(
+                "[db-performance] event=pool_acquire "
+                f"duration_ms={(perf_counter() - inicio) * 1000:.2f} result=sucesso"
+            )
             return conexao
 
-        conexao.close()
-        return None
+        except PoolError as erro:
+            agora = perf_counter()
+            if agora >= deadline:
+                print(
+                    "[db-performance] event=pool_acquire "
+                    f"duration_ms={(agora - inicio) * 1000:.2f} "
+                    f"result=timeout tipo={type(erro).__name__}"
+                )
+                return None
+            sleep(min(pool_config["retry_interval"], deadline - agora))
 
-    except Error as erro:
-        _fechar_conexao_seguro(conexao)
-        mensagem = _sanitizar_mensagem_mysql(
-            getattr(erro, "msg", None) or str(erro),
-            parametros
-        )
-        print(
-            "Erro MySQL ao conectar: "
-            f"tipo={type(erro).__name__}, "
-            f"errno={getattr(erro, 'errno', None)}, "
-            f"sqlstate={getattr(erro, 'sqlstate', None)}, "
-            f"msg={mensagem}"
-        )
-        return None
-
-    except (UnicodeError, ValueError) as erro:
-        _fechar_conexao_seguro(conexao)
-        origem = (
-            "DATABASE_URL"
-            if os.getenv("DATABASE_URL", "").strip()
-            else "variáveis DB_*"
-        )
-        print(
-            "Erro de configuração do banco: "
-            f"tipo={type(erro).__name__}; "
-            f"a configuração de {origem} é inválida."
-        )
-
-        return None
+        except Error as erro:
+            mensagem = _sanitizar_mensagem_mysql(
+                getattr(erro, "msg", None) or str(erro),
+                None
+            )
+            print(
+                "Erro MySQL ao obter conexão do pool: "
+                f"tipo={type(erro).__name__}, "
+                f"errno={getattr(erro, 'errno', None)}, "
+                f"sqlstate={getattr(erro, 'sqlstate', None)}, "
+                f"msg={mensagem}"
+            )
+            return None

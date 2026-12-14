@@ -1,5 +1,6 @@
 backend/.env
 backend/.env.local
+backend/.env.test
 backend/data/*.tmp
 backend/data/*.backup-*.json
 backend/data/*.pre-producao-*.json

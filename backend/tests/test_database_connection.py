@@ -1,0 +1,247 @@
+import io
+import os
+import sys
+import threading
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from mysql.connector.errors import PoolError
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from app.database import connection as database
+
+
+class DatabaseConnectionTests(unittest.TestCase):
+    def test_connections_reuse_configured_pool_and_return_leases(self):
+        class FakeLease:
+            def __init__(self, pool):
+                self.pool = pool
+
+            def close(self):
+                self.pool.returned += 1
+
+        class FakePool:
+            def __init__(self, **options):
+                self.options = options
+                self.acquired = 0
+                self.returned = 0
+
+            def get_connection(self):
+                self.acquired += 1
+                return FakeLease(self)
+
+        output = io.StringIO()
+        with (
+            patch.object(database, "_connection_pool", None),
+            patch.dict(os.environ, {
+                "DATABASE_URL": "mysql://test_user:test_password@test-db/arino_test",
+                "DB_SSL_CA": "",
+                "DB_SSL_ENABLED": "false",
+                "DB_POOL_SIZE": "2",
+            }),
+            patch.object(database, "_obter_parametros_conexao", return_value={
+                "host": "test-db",
+                "port": 3306,
+                "database": "arino_test",
+                "user": "test_user",
+                "password": "test_password",
+            }),
+            patch.object(
+                database,
+                "MySQLConnectionPool",
+                side_effect=FakePool
+            ) as pool_factory,
+            redirect_stdout(output),
+        ):
+            first = database.conectar()
+            first.close()
+            second = database.conectar()
+            second.close()
+
+            pool_factory.assert_called_once()
+            pool = database._connection_pool
+            self.assertEqual(pool.acquired, 2)
+            self.assertEqual(pool.returned, 2)
+            self.assertEqual(pool.options["pool_size"], 2)
+            self.assertTrue(pool.options["pool_reset_session"])
+            self.assertTrue(pool.options["use_pure"])
+            self.assertEqual(pool.options["connection_timeout"], 10)
+            self.assertNotIn("ssl_verify_cert", pool.options)
+            self.assertNotIn("ssl_verify_identity", pool.options)
+
+        self.assertIn("event=pool_init", output.getvalue())
+        self.assertEqual(output.getvalue().count("event=pool_acquire"), 2)
+
+    def test_two_concurrent_acquisitions_share_available_pool(self):
+        class FakeLease:
+            def __init__(self, pool):
+                self.pool = pool
+
+            def close(self):
+                with self.pool.lock:
+                    self.pool.available += 1
+
+        class FakePool:
+            def __init__(self):
+                self.available = 2
+                self.lock = threading.Lock()
+                self.acquired = 0
+
+            def get_connection(self):
+                with self.lock:
+                    if self.available == 0:
+                        raise PoolError("pool exhausted")
+                    self.available -= 1
+                    self.acquired += 1
+                    return FakeLease(self)
+
+        pool = FakePool()
+        barrier = threading.Barrier(2)
+        results = []
+
+        def worker():
+            barrier.wait()
+            connection = database.conectar()
+            if connection is not None:
+                results.append(connection)
+                connection.close()
+
+        with (
+            patch.object(database, "_obter_pool", return_value=pool),
+            patch.dict(os.environ, {
+                "DB_POOL_ACQUIRE_TIMEOUT": "1",
+                "DB_POOL_RETRY_INTERVAL": "0.01",
+            }),
+        ):
+            threads = [
+                threading.Thread(target=worker),
+                threading.Thread(target=worker),
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+
+        self.assertEqual(pool.acquired, 2)
+        self.assertEqual(len(results), 2)
+        self.assertEqual(pool.available, 2)
+
+    def test_pool_exhaustion_times_out_and_is_logged_without_message(self):
+        class ExhaustedPool:
+            def get_connection(self):
+                raise PoolError("pool exhausted")
+
+        output = io.StringIO()
+        with (
+            patch.object(database, "_obter_pool", return_value=ExhaustedPool()),
+            patch.dict(os.environ, {
+                "DB_POOL_ACQUIRE_TIMEOUT": "0.02",
+                "DB_POOL_RETRY_INTERVAL": "0.005",
+            }),
+            redirect_stdout(output),
+        ):
+            connection = database.conectar()
+
+        self.assertIsNone(connection)
+        self.assertIn("event=pool_acquire", output.getvalue())
+        self.assertIn("tipo=PoolError", output.getvalue())
+        self.assertIn("result=timeout", output.getvalue())
+        self.assertNotIn("pool exhausted", output.getvalue())
+
+    def test_tls_configuration_is_explicit_and_verifies_certificates(self):
+        parametros = {}
+        with patch.dict(os.environ, {
+            "DB_SSL_ENABLED": "true",
+            "DB_SSL_CA": "certificates/ca.pem",
+        }):
+            database._configurar_tls(parametros)
+
+        self.assertIn("ssl_ca", parametros)
+        self.assertTrue(parametros["ssl_verify_cert"])
+        self.assertTrue(parametros["ssl_verify_identity"])
+
+    def test_tls_configuration_can_be_disabled_for_local_mysql(self):
+        parametros = {}
+        with patch.dict(os.environ, {
+            "DB_SSL_ENABLED": "false",
+            "DB_SSL_CA": "",
+        }):
+            database._configurar_tls(parametros)
+
+        self.assertNotIn("ssl_ca", parametros)
+        self.assertNotIn("ssl_verify_cert", parametros)
+        self.assertNotIn("ssl_verify_identity", parametros)
+
+    def test_connection_is_closed_even_if_cursor_close_raises(self):
+        cursor = Mock()
+        cursor.close.side_effect = RuntimeError("cursor close failed")
+        connection = Mock()
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            with self.assertRaisesRegex(RuntimeError, "business operation failed"):
+                try:
+                    raise RuntimeError("business operation failed")
+                finally:
+                    database.fechar_recursos(connection, cursor)
+
+        connection.close.assert_called_once_with()
+        cursor.close.assert_called_once_with()
+        self.assertIn("event=cursor_close", output.getvalue())
+        self.assertIn("tipo=RuntimeError", output.getvalue())
+
+    def test_connection_close_failure_does_not_escape_cleanup(self):
+        cursor = Mock()
+        connection = Mock()
+        connection.close.side_effect = RuntimeError("connection close failed")
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            database.fechar_recursos(connection, cursor)
+
+        connection.close.assert_called_once_with()
+        cursor.close.assert_called_once_with()
+        self.assertIn("event=connection_close", output.getvalue())
+        self.assertIn("tipo=RuntimeError", output.getvalue())
+
+    def test_sql_timing_logs_endpoint_without_query_parameters(self):
+        raw_cursor = Mock()
+        measured_cursor = database.CursorMedido(
+            raw_cursor,
+            "usuarios.listar_favoritos"
+        )
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            measured_cursor.execute(
+                "SELECT * FROM tbl_usuarios WHERE email = %s",
+                ("private@example.test",),
+            )
+            measured_cursor.fetchall()
+
+        raw_cursor.execute.assert_called_once()
+        self.assertIn("endpoint=usuarios.listar_favoritos", output.getvalue())
+        self.assertIn("event=sql", output.getvalue())
+        self.assertIn("event=sql_fetch", output.getvalue())
+        self.assertNotIn("private@example.test", output.getvalue())
+
+    def test_sql_timing_preserves_execution_errors(self):
+        raw_cursor = Mock()
+        raw_cursor.execute.side_effect = RuntimeError("query failed")
+        measured_cursor = database.CursorMedido(raw_cursor, "test.route")
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            with self.assertRaisesRegex(RuntimeError, "query failed"):
+                measured_cursor.execute("SELECT 1")
+
+        self.assertIn("result=erro", output.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

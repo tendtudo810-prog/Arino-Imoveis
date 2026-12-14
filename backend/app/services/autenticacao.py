@@ -1,7 +1,7 @@
 import hashlib
 
 from flask import g, has_request_context
-from app.database.connection import conectar
+from app.database.connection import conectar, cursor_com_tempo, fechar_recursos
 
 EXPIRACAO_ADMINISTRADOR = "9999-12-31 23:59:59"
 
@@ -26,7 +26,7 @@ def obter_sessao(token):
         raise RuntimeError("Banco de dados indisponível.")
     cursor = None
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
         cursor.execute(
             """
             SELECT s.id_sessao, s.id_usuario, s.id_administrador,
@@ -93,9 +93,7 @@ def obter_sessao(token):
         conexao.rollback()
         raise
     finally:
-        if cursor is not None:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 def eh_administrador(sessao):

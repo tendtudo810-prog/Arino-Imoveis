@@ -4,7 +4,7 @@ from flask import Blueprint, request, jsonify, make_response
 from mysql.connector.errors import IntegrityError
 from werkzeug.security import generate_password_hash
 
-from app.database.connection import conectar
+from app.database.connection import conectar, cursor_com_tempo, fechar_recursos
 from app.routes.auth import NOME_COOKIE, configurar_cookie, gerar_hash
 from app.services.autenticacao import obter_sessao
 
@@ -56,7 +56,7 @@ def cadastrar_usuario():
         return jsonify({"erro": "Banco de dados indisponível."}), 503
     cursor = None
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
         cursor.execute(
             """INSERT INTO tbl_usuarios (nome_usuario, email_usuario, senha_hash)
                VALUES (%s, %s, %s)""",
@@ -94,9 +94,7 @@ def cadastrar_usuario():
         print("Erro ao cadastrar usuário:", erro)
         return jsonify({"erro": "Ocorreu um erro ao realizar o cadastro."}), 500
     finally:
-        if cursor is not None:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 def _caminho_imagem_publica(caminho):
@@ -118,7 +116,7 @@ def listar_meus_favoritos():
         return jsonify({"erro": "Banco de dados indisponível."}), 503
     cursor = None
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
         cursor.execute("""
             SELECT
                 i.id_imovel AS id,
@@ -165,9 +163,7 @@ def listar_meus_favoritos():
         print("Erro ao listar favoritos:", erro_db)
         return jsonify({"erro": "Não foi possível carregar seus favoritos."}), 500
     finally:
-        if cursor is not None:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 @usuarios_bp.route("/api/usuarios/me/favoritos/<int:id_imovel>", methods=["GET", "POST", "DELETE"])
@@ -180,7 +176,7 @@ def favorito_do_imovel(id_imovel):
         return jsonify({"erro": "Banco de dados indisponível."}), 503
     cursor = None
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
         if request.method == "GET":
             cursor.execute(
                 "SELECT 1 FROM tbl_favoritos WHERE id_usuario = %s AND id_imovel = %s LIMIT 1",
@@ -222,9 +218,7 @@ def favorito_do_imovel(id_imovel):
         print("Erro nos favoritos:", erro_db)
         return jsonify({"erro": "Não foi possível atualizar seus favoritos."}), 500
     finally:
-        if cursor is not None:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 @usuarios_bp.route("/api/usuarios/me", methods=["GET", "PATCH"])
@@ -237,7 +231,7 @@ def minha_conta():
         return jsonify({"erro": "Banco de dados indisponível."}), 503
     cursor = None
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
         if request.method == "GET":
             perfil = _perfil(cursor, sessao["id"])
             if perfil is None:
@@ -273,6 +267,4 @@ def minha_conta():
         print("Erro na área do usuário:", erro)
         return jsonify({"erro": "Não foi possível acessar sua conta."}), 500
     finally:
-        if cursor is not None:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)

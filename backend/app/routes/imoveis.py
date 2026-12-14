@@ -14,7 +14,7 @@ from flask import (
 )
 from werkzeug.utils import secure_filename
 
-from app.database.connection import conectar
+from app.database.connection import conectar, cursor_com_tempo, fechar_recursos
 from app.services.autenticacao import obter_sessao, eh_administrador
 
 
@@ -473,7 +473,7 @@ def obter_imovel_publico(id_imovel):
         return jsonify({"erro": "Banco de dados indisponível."}), 503
     cursor = None
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
         imovel = buscar_imovel_por_id(cursor, id_imovel)
         if (
             imovel is None
@@ -490,9 +490,7 @@ def obter_imovel_publico(id_imovel):
         current_app.logger.exception("Erro ao buscar imóvel público id=%s", id_imovel)
         return jsonify({"erro": "Não foi possível carregar o imóvel."}), 500
     finally:
-        if cursor is not None:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 @imoveis_bp.route("/imoveis/opcoes", methods=["GET"])
@@ -507,7 +505,7 @@ def listar_opcoes_imoveis():
     cursor = None
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         cursor.execute("""
             SELECT id_categoria, nome_categoria
@@ -540,9 +538,7 @@ def listar_opcoes_imoveis():
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 # ==========================================================
@@ -566,7 +562,7 @@ def listar_imoveis_administrativos():
     cursor = None
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         cursor.execute("""
             SELECT i.id_imovel AS id
@@ -597,9 +593,7 @@ def listar_imoveis_administrativos():
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 # ==========================================================
@@ -690,7 +684,7 @@ def listar_imoveis_publicos():
 
     cursor = None
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
         cursor.execute(f"""
             SELECT COUNT(*) AS total
             FROM tbl_imoveis i
@@ -778,9 +772,7 @@ def listar_imoveis_publicos():
         print("Erro ao listar imóveis públicos:", erro)
         return jsonify({"erro": "Não foi possível carregar os imóveis."}), 500
     finally:
-        if cursor:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 @imoveis_bp.route("/imoveis/destaques", methods=["GET"])
 def listar_imoveis_destaques():
@@ -794,7 +786,7 @@ def listar_imoveis_destaques():
     cursor = None
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         cursor.execute("""
             SELECT
@@ -867,9 +859,7 @@ def listar_imoveis_destaques():
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 # ==========================================================
@@ -939,7 +929,7 @@ def enviar_fotos_imovel(id_imovel):
     transacao_confirmada = False
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         cursor.execute("""
             SELECT id_imovel
@@ -1056,9 +1046,7 @@ def enviar_fotos_imovel(id_imovel):
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 # ==========================================================
@@ -1086,7 +1074,7 @@ def excluir_foto_imovel(id_imovel, id_midia):
     caminho_arquivo = None
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         cursor.execute("""
             SELECT id_imovel
@@ -1194,10 +1182,7 @@ def excluir_foto_imovel(id_imovel, id_midia):
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 # ==========================================================
@@ -1224,7 +1209,7 @@ def definir_imagem_principal(id_imovel, id_midia):
     cursor = None
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         cursor.execute("""
             SELECT id_imovel
@@ -1282,9 +1267,7 @@ def definir_imagem_principal(id_imovel, id_midia):
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 # ==========================================================
@@ -1367,7 +1350,7 @@ def adicionar_destaque_manual():
     cursor = None
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         imovel, erro = verificar_imovel_elegivel(cursor, id_imovel)
 
@@ -1436,9 +1419,7 @@ def adicionar_destaque_manual():
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 # ==========================================================
@@ -1475,7 +1456,7 @@ def trocar_destaque_manual():
     cursor = None
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         cursor.execute("""
             SELECT posicao_destaque
@@ -1547,9 +1528,7 @@ def trocar_destaque_manual():
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 # ==========================================================
@@ -1589,7 +1568,7 @@ def cadastrar_imovel():
     cursor = None
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         cursor.execute("""
             INSERT INTO tbl_enderecos (
@@ -1709,9 +1688,7 @@ def cadastrar_imovel():
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 # ==========================================================
@@ -1751,7 +1728,7 @@ def editar_imovel(id_imovel):
     cursor = None
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         cursor.execute("""
             SELECT id_endereco
@@ -1908,9 +1885,7 @@ def editar_imovel(id_imovel):
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-        conexao.close()
+        fechar_recursos(conexao, cursor)
 
 
 # ==========================================================
@@ -1936,7 +1911,7 @@ def excluir_imovel(id_imovel):
     id_endereco = None
 
     try:
-        cursor = conexao.cursor(dictionary=True)
+        cursor = cursor_com_tempo(conexao, dictionary=True)
 
         # 1. Localiza e bloqueia o imóvel.
         cursor.execute("""
@@ -2065,7 +2040,4 @@ def excluir_imovel(id_imovel):
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-
-        conexao.close()
+        fechar_recursos(conexao, cursor)
