@@ -38,6 +38,7 @@
   async function request(path, options = {}) {
     const config = {
       credentials: "include",
+      cache: "no-store",
       ...options,
       headers: { ...(options.headers || {}) },
     };
@@ -262,6 +263,27 @@
     renderProperties();
     updateStats();
     populateHighlightCandidates();
+  }
+
+  function upsertProperty(item) {
+    const property = normalizeProperty(item);
+    if (!Number.isInteger(Number(property.id)) || Number(property.id) < 1) {
+      throw new Error("A API não retornou os dados completos do imóvel salvo.");
+    }
+
+    const index = state.properties.findIndex(
+      (current) => String(current.id) === String(property.id),
+    );
+    if (index === -1) {
+      state.properties.unshift(property);
+    } else {
+      state.properties[index] = property;
+    }
+
+    renderProperties();
+    updateStats();
+    populateHighlightCandidates();
+    return property;
   }
 
   // ========================================================
@@ -1014,16 +1036,23 @@
       ? `/api/imoveis/${encodeURIComponent(id)}`
       : "/api/imoveis";
     const method = id ? "PUT" : "POST";
+    const previousProperty = state.properties.find(
+      (property) => String(property.id) === String(id),
+    );
     state.saving = true;
     const submit = form?.querySelector('button[type="submit"]');
     if (submit) submit.disabled = true;
     showMessage($("formMessage"), "Salvando imóvel...");
+    let saveConfirmed = false;
+    let uploadStarted = false;
+    let photosConfirmed = selectedPhotos.length === 0;
 
     try {
       const result = await request(path, {
         method,
         body: JSON.stringify(payload),
       });
+      saveConfirmed = true;
       const savedId = getSavedPropertyId(result, id);
       if (!savedId) {
         throw new Error(
@@ -1031,22 +1060,39 @@
         );
       }
 
+      if (!result?.imovel) {
+        throw new Error("A API não retornou os dados do imóvel confirmado.");
+      }
+
       if ($("propertyId")) $("propertyId").value = String(savedId);
+      let savedProperty = upsertProperty(result.imovel);
 
       if (selectedPhotos.length) {
         showMessage($("formMessage"), "Dados salvos. Enviando fotografias...");
+        uploadStarted = true;
         const uploadResult = await uploadPhotos(savedId, selectedPhotos);
+        photosConfirmed = true;
 
-        if (Array.isArray(uploadResult?.imovel?.fotos)) {
-          state.existingPhotos = uploadResult.imovel.fotos;
-        } else {
-          state.existingPhotos = [...state.existingPhotos];
+        if (!uploadResult?.imovel || !Array.isArray(uploadResult.imovel.fotos)) {
+          throw new Error("A API não confirmou o envio das fotografias.");
         }
+        savedProperty = upsertProperty(uploadResult.imovel);
+        state.existingPhotos = uploadResult.imovel.fotos;
         state.selectedPhotos = [];
         renderPhotoPreview();
       }
 
-      await Promise.all([loadProperties(), loadHighlights()]);
+      if (previousProperty?.destaque || savedProperty.destaque) {
+        try {
+          await loadHighlights();
+        } catch (error) {
+          showMessage(
+            $("featuredMessage"),
+            `Imóvel salvo, mas não foi possível atualizar os destaques: ${error.message}`,
+            true,
+          );
+        }
+      }
       resetForm();
       showMessage(
         $("formMessage"),
@@ -1057,9 +1103,15 @@
             : "Imóvel cadastrado com sucesso."),
       );
     } catch (error) {
+      let errorMessage = error.message || "Não foi possível salvar o imóvel.";
+      if (saveConfirmed) {
+        errorMessage = uploadStarted && !photosConfirmed
+          ? `Imóvel salvo, mas não foi possível concluir o envio das fotografias: ${error.message}`
+          : `Imóvel salvo, mas não foi possível atualizar o painel: ${error.message}`;
+      }
       showMessage(
         $("formMessage"),
-        error.message || "Não foi possível salvar o imóvel.",
+        errorMessage,
         true,
       );
     } finally {
@@ -1160,9 +1212,8 @@
     setupEvents();
 
     try {
-      await loadOptions();
-      await loadProperties();
-      await loadHighlights();
+      await Promise.all([loadOptions(), loadProperties(), loadHighlights()]);
+      populateHighlightCandidates();
       if ($("apiStatus")) $("apiStatus").textContent = "Conectada — painel carregado.";
       if ($("adminEmail")) $("adminEmail").textContent = "Administrador autenticado";
       if ($("photoCount")) {

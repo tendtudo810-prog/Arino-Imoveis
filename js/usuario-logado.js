@@ -148,6 +148,16 @@
       link.dataset.visitorHref = link.getAttribute("href") || "login.html";
     });
     setVisitor();
+    var handoff = window.ArinoAuthHandoff
+      ? window.ArinoAuthHandoff.consume()
+      : null;
+    if (handoff) {
+      var conta = setAccount(handoff.usuario, handoff.tipo_conta);
+      if (conta) {
+        resolveSessionReady(conta);
+        return;
+      }
+    }
     verificarSessao().then(resolveSessionReady);
   }
 

@@ -88,8 +88,11 @@
         return;
       }
 
-      mostrarMensagem("Conta criada. Redirecionando para os imóveis...");
-      window.location.assign("imoveis.html");
+      if (window.ArinoAuthHandoff) {
+        window.ArinoAuthHandoff.store(resultado.tipo_conta, resultado.usuario);
+      }
+      mostrarMensagem("Conta criada. Redirecionando para sua conta...");
+      window.location.assign("conta.html");
 
     } catch (erro) {
       console.error("Erro ao realizar cadastro:", erro);

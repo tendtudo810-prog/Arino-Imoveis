@@ -68,6 +68,10 @@ formulario.addEventListener("submit", async function (evento) {
             );
         }
 
+        if (resultado.tipo_conta === "usuario" && window.ArinoAuthHandoff) {
+            window.ArinoAuthHandoff.store(resultado.tipo_conta, resultado.usuario);
+        }
+
         if (resultado.tipo_conta === "administrador") {
             window.location.href = "admin.html";
         } else if (resultado.tipo_conta === "usuario") {

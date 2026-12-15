@@ -369,8 +369,19 @@ def validar_dados_imovel(dados):
 # BUSCAR IMÓVEL POR ID
 # ==========================================================
 
-def buscar_imovel_por_id(cursor, id_imovel):
-    cursor.execute("""
+def _consultar_imoveis_com_midias(cursor, id_imovel=None, ordenar_por_criacao=False):
+    where = "WHERE i.id_imovel = %s" if id_imovel is not None else ""
+    ordem = (
+        "i.data_criacao DESC, i.id_imovel DESC, "
+        if ordenar_por_criacao else ""
+    )
+    ordem += (
+        "m.imagem_principal DESC, "
+        "m.ordem_exibicao ASC, "
+        "m.id_midia ASC"
+    )
+
+    cursor.execute(f"""
         SELECT
             i.id_imovel AS id,
             i.codigo_imovel AS codigo,
@@ -406,7 +417,11 @@ def buscar_imovel_por_id(cursor, id_imovel):
                 SELECT 1
                 FROM tbl_destaques d
                 WHERE d.id_imovel = i.id_imovel
-            ) AS destaque
+            ) AS destaque,
+            m.id_midia AS midia_id,
+            m.caminho_armazenamento AS midia_caminho,
+            m.imagem_principal AS midia_imagem_principal,
+            m.ordem_exibicao AS midia_ordem_exibicao
         FROM tbl_imoveis i
         LEFT JOIN tbl_enderecos e
             ON e.id_endereco = i.id_endereco
@@ -414,57 +429,49 @@ def buscar_imovel_por_id(cursor, id_imovel):
             ON c.id_categoria = i.id_categoria
         LEFT JOIN tbl_finalidades_imoveis f
             ON f.id_finalidade = i.id_finalidade
-        WHERE i.id_imovel = %s
-    """, (id_imovel,))
+        LEFT JOIN tbl_midias_imoveis m
+            ON m.id_imovel = i.id_imovel
+        {where}
+        ORDER BY {ordem}
+    """, (id_imovel,) if id_imovel is not None else ())
 
-    imovel = cursor.fetchone()
+    imoveis = {}
+    for registro in cursor.fetchall():
+        id_registro = registro["id"]
+        if id_registro not in imoveis:
+            imovel = {
+                chave: valor
+                for chave, valor in registro.items()
+                if not chave.startswith("midia_")
+            }
+            imovel["fotos"] = []
+            imovel["imagemPrincipal"] = None
+            imoveis[id_registro] = imovel
 
-    if not imovel:
-        return None
+        caminho = registro["midia_caminho"]
+        if registro["midia_id"] is None or not caminho:
+            continue
 
-    cursor.execute("""
-        SELECT
-            id_midia,
-            caminho_armazenamento,
-            imagem_principal,
-            ordem_exibicao
-        FROM tbl_midias_imoveis
-        WHERE id_imovel = %s
-        ORDER BY
-            imagem_principal DESC,
-            ordem_exibicao ASC,
-            id_midia ASC
-    """, (id_imovel,))
+        imovel = imoveis[id_registro]
+        imagem_principal = bool(registro["midia_imagem_principal"])
+        imovel["fotos"].append({
+            "id_midia": registro["midia_id"],
+            "url": caminho_publico_imagem(caminho),
+            "imagem_principal": imagem_principal,
+            "ordem_exibicao": registro["midia_ordem_exibicao"]
+        })
+        if imagem_principal or imovel["imagemPrincipal"] is None:
+            imovel["imagemPrincipal"] = caminho_publico_imagem(caminho)
 
-    midias = cursor.fetchall()
-
-    imovel["fotos"] = [
-        {
-            "id_midia": midia["id_midia"],
-            "url": caminho_publico_imagem(
-                midia["caminho_armazenamento"]
-            ),
-            "imagem_principal": bool(midia["imagem_principal"]),
-            "ordem_exibicao": midia["ordem_exibicao"]
-        }
-        for midia in midias
-        if midia["caminho_armazenamento"]
+    return [
+        converter_valores_imovel(imovel)
+        for imovel in imoveis.values()
     ]
 
-    imagem_principal = next(
-        (
-            midia["caminho_armazenamento"]
-            for midia in midias
-            if midia["imagem_principal"]
-        ),
-        midias[0]["caminho_armazenamento"] if midias else None
-    )
 
-    imovel["imagemPrincipal"] = caminho_publico_imagem(
-        imagem_principal
-    )
-
-    return converter_valores_imovel(imovel)
+def buscar_imovel_por_id(cursor, id_imovel):
+    imoveis = _consultar_imoveis_com_midias(cursor, id_imovel=id_imovel)
+    return imoveis[0] if imoveis else None
 
 
 # ==========================================================
@@ -489,7 +496,7 @@ def obter_imovel_publico(id_imovel):
         # O código é um identificador interno e não faz parte da visualização pública.
         imovel.pop("codigo", None)
         resposta = jsonify({"imovel": imovel})
-        resposta.headers["Cache-Control"] = "no-store"
+        resposta.headers["Cache-Control"] = "public, max-age=5, must-revalidate"
         return resposta, 200
     except Exception as erro:
         log_exception_safely(
@@ -577,25 +584,10 @@ def listar_imoveis_administrativos():
     try:
         cursor = cursor_com_tempo(conexao, dictionary=True)
 
-        cursor.execute("""
-            SELECT i.id_imovel AS id
-            FROM tbl_imoveis i
-            ORDER BY i.data_criacao DESC
-        """)
-
-        registros = cursor.fetchall()
-
-        imoveis = []
-
-        for registro in registros:
-            imovel = buscar_imovel_por_id(
-                cursor,
-                registro["id"]
-            )
-
-            if imovel:
-                imoveis.append(imovel)
-
+        imoveis = _consultar_imoveis_com_midias(
+            cursor,
+            ordenar_por_criacao=True
+        )
         return jsonify(imoveis), 200
 
     except Exception as erro:
@@ -1724,9 +1716,8 @@ def cadastrar_imovel():
                   AND id_imovel IS NULL
             """, (id_imovel, posicao["posicao_destaque"]))
 
-        conexao.commit()
-
         imovel = buscar_imovel_por_id(cursor, id_imovel)
+        conexao.commit()
 
         return jsonify({
             "mensagem": "Imóvel cadastrado com sucesso.",
@@ -1925,9 +1916,8 @@ def editar_imovel(id_imovel):
                 WHERE id_imovel = %s
             """, (id_imovel,))
 
-        conexao.commit()
-
         imovel = buscar_imovel_por_id(cursor, id_imovel)
+        conexao.commit()
 
         return jsonify({
             "mensagem": "Imóvel atualizado com sucesso.",
