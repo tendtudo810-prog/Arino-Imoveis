@@ -38,6 +38,29 @@ document.addEventListener("DOMContentLoaded", () => {
         observer.observe(element);
     });
 
+    const lazyVideos = document.querySelectorAll("video[data-lazy-autoplay]");
+    const playVideo = (video) => {
+        const playback = video.play();
+        if (playback && playback.catch) {
+            playback.catch((error) => {
+                console.warn("Não foi possível iniciar o vídeo da seção.", error);
+            });
+        }
+    };
+
+    if ("IntersectionObserver" in window) {
+        const videoObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                playVideo(entry.target);
+                observer.unobserve(entry.target);
+            });
+        }, { rootMargin: "200px 0px" });
+
+        lazyVideos.forEach((video) => videoObserver.observe(video));
+    } else {
+        lazyVideos.forEach(playVideo);
+    }
 
     // =====================================
     // BOTÃO DE FAVORITAR IMÓVEL

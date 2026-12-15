@@ -1,10 +1,11 @@
 import secrets
 
-from flask import Blueprint, request, jsonify, make_response
+from flask import Blueprint, current_app, request, jsonify, make_response
 from mysql.connector.errors import IntegrityError
 from werkzeug.security import generate_password_hash
 
 from app.database.connection import conectar, cursor_com_tempo, fechar_recursos
+from app.services.diagnosticos import log_exception_safely
 from app.routes.auth import NOME_COOKIE, configurar_cookie, gerar_hash
 from app.services.autenticacao import obter_sessao
 
@@ -87,11 +88,19 @@ def cadastrar_usuario():
         conexao.rollback()
         if getattr(erro, "errno", None) == 1062:
             return jsonify({"erro": "Este e-mail já está cadastrado."}), 409
-        print("Erro de integridade ao cadastrar usuário:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro de integridade ao cadastrar usuário",
+            erro
+        )
         return jsonify({"erro": "Não foi possível concluir o cadastro."}), 500
     except Exception as erro:
         conexao.rollback()
-        print("Erro ao cadastrar usuário:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao cadastrar usuário",
+            erro
+        )
         return jsonify({"erro": "Ocorreu um erro ao realizar o cadastro."}), 500
     finally:
         fechar_recursos(conexao, cursor)
@@ -160,7 +169,11 @@ def listar_meus_favoritos():
             imovel["imagemPrincipal"] = _caminho_imagem_publica(imovel["imagemPrincipal"])
         return jsonify({"favoritos": favoritos}), 200
     except Exception as erro_db:
-        print("Erro ao listar favoritos:", erro_db)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao listar favoritos",
+            erro_db
+        )
         return jsonify({"erro": "Não foi possível carregar seus favoritos."}), 500
     finally:
         fechar_recursos(conexao, cursor)
@@ -211,11 +224,19 @@ def favorito_do_imovel(id_imovel):
             return jsonify({"favoritado": True, "mensagem": "Imóvel já está nos favoritos."}), 200
         if request.method == "POST" and getattr(erro_db, "errno", None) == 1452:
             return jsonify({"erro": "Este imóvel não está mais disponível."}), 404
-        print("Erro de integridade nos favoritos:", erro_db)
+        log_exception_safely(
+            current_app.logger,
+            "Erro de integridade nos favoritos",
+            erro_db
+        )
         return jsonify({"erro": "Não foi possível atualizar seus favoritos."}), 500
     except Exception as erro_db:
         conexao.rollback()
-        print("Erro nos favoritos:", erro_db)
+        log_exception_safely(
+            current_app.logger,
+            "Erro nos favoritos",
+            erro_db
+        )
         return jsonify({"erro": "Não foi possível atualizar seus favoritos."}), 500
     finally:
         fechar_recursos(conexao, cursor)
@@ -264,7 +285,11 @@ def minha_conta():
         return jsonify({"erro": "Este e-mail já está cadastrado."}), 409
     except Exception as erro:
         conexao.rollback()
-        print("Erro na área do usuário:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro na área do usuário",
+            erro
+        )
         return jsonify({"erro": "Não foi possível acessar sua conta."}), 500
     finally:
         fechar_recursos(conexao, cursor)

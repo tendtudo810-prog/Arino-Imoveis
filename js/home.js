@@ -243,11 +243,13 @@
 
   function getKind(property) {
     var type = String(property.tipo || '').toLowerCase();
+    var finalidade = String(property.finalidade || '').toLowerCase();
 
     if (
-      type.includes('aluguel') ||
-      type.includes('locação') ||
-      type.includes('locacao')
+      finalidade.includes('aluguel') ||
+      finalidade.includes('alugar') ||
+      finalidade.includes('locação') ||
+      finalidade.includes('locacao')
     ) {
       return 'alugar';
     }

@@ -15,6 +15,7 @@ from flask import (
 from werkzeug.utils import secure_filename
 
 from app.database.connection import conectar, cursor_com_tempo, fechar_recursos
+from app.services.diagnosticos import log_exception_safely
 from app.services.autenticacao import obter_sessao, eh_administrador
 
 
@@ -123,7 +124,11 @@ def verificar_acesso_administrativo():
     try:
         sessao = obter_sessao(token)
     except Exception as erro:
-        print("Erro ao validar sessão administrativa:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao validar sessão administrativa",
+            erro
+        )
         return None, (jsonify({
             "erro": "Não foi possível validar a sessão no momento."
         }), 503)
@@ -486,8 +491,12 @@ def obter_imovel_publico(id_imovel):
         resposta = jsonify({"imovel": imovel})
         resposta.headers["Cache-Control"] = "no-store"
         return resposta, 200
-    except Exception:
-        current_app.logger.exception("Erro ao buscar imóvel público id=%s", id_imovel)
+    except Exception as erro:
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao buscar imóvel público",
+            erro
+        )
         return jsonify({"erro": "Não foi possível carregar o imóvel."}), 500
     finally:
         fechar_recursos(conexao, cursor)
@@ -531,7 +540,11 @@ def listar_opcoes_imoveis():
         }), 200
 
     except Exception as erro:
-        print("Erro ao consultar opções dos imóveis:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao consultar opções dos imóveis",
+            erro
+        )
 
         return jsonify({
             "erro": "Erro ao consultar as opções dos imóveis."
@@ -586,7 +599,11 @@ def listar_imoveis_administrativos():
         return jsonify(imoveis), 200
 
     except Exception as erro:
-        print("Erro ao listar imóveis administrativos:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao listar imóveis administrativos",
+            erro
+        )
 
         return jsonify({
             "erro": "Não foi possível carregar os imóveis."
@@ -769,7 +786,11 @@ def listar_imoveis_publicos():
         return resposta, 200
 
     except Exception as erro:
-        print("Erro ao listar imóveis públicos:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao listar imóveis públicos",
+            erro
+        )
         return jsonify({"erro": "Não foi possível carregar os imóveis."}), 500
     finally:
         fechar_recursos(conexao, cursor)
@@ -852,7 +873,11 @@ def listar_imoveis_destaques():
         return resposta, 200
 
     except Exception as erro:
-        print("Erro ao listar imóveis em destaque:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao listar imóveis em destaque",
+            erro
+        )
 
         return jsonify({
             "erro": "Não foi possível carregar os imóveis em destaque."
@@ -1029,7 +1054,11 @@ def enviar_fotos_imovel(id_imovel):
         try:
             conexao.rollback()
         except Exception as erro_rollback:
-            print("Erro ao desfazer transação do upload:", erro_rollback)
+            log_exception_safely(
+                current_app.logger,
+                "Erro ao desfazer transação do upload",
+                erro_rollback
+            )
 
         if not transacao_confirmada:
             for arquivo_salvo in arquivos_salvos:
@@ -1037,9 +1066,17 @@ def enviar_fotos_imovel(id_imovel):
                     if arquivo_salvo.is_file():
                         arquivo_salvo.unlink()
                 except OSError as erro_arquivo:
-                    print("Não foi possível limpar arquivo de upload:", erro_arquivo)
+                    log_exception_safely(
+                        current_app.logger,
+                        "Não foi possível limpar arquivo de upload",
+                        erro_arquivo
+                    )
 
-        print("Erro ao enviar imagens do imóvel:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao enviar imagens do imóvel",
+            erro
+        )
 
         return jsonify({
             "erro": "Não foi possível salvar as imagens."
@@ -1163,8 +1200,9 @@ def excluir_foto_imovel(id_imovel, id_midia):
                         try:
                             destino.unlink()
                         except OSError as erro_arquivo:
-                            print(
-                                "Não foi possível excluir o arquivo físico:",
+                            log_exception_safely(
+                                current_app.logger,
+                                "Não foi possível excluir o arquivo físico",
                                 erro_arquivo
                             )
 
@@ -1175,7 +1213,11 @@ def excluir_foto_imovel(id_imovel, id_midia):
     except Exception as erro:
         conexao.rollback()
 
-        print("Erro ao excluir foto do imóvel:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao excluir foto do imóvel",
+            erro
+        )
 
         return jsonify({
             "erro": "Não foi possível excluir a foto."
@@ -1260,7 +1302,11 @@ def definir_imagem_principal(id_imovel, id_midia):
     except Exception as erro:
         conexao.rollback()
 
-        print("Erro ao definir imagem principal:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao definir imagem principal",
+            erro
+        )
 
         return jsonify({
             "erro": "Não foi possível atualizar a imagem principal."
@@ -1412,7 +1458,11 @@ def adicionar_destaque_manual():
 
     except Exception as erro:
         conexao.rollback()
-        print("Erro ao adicionar destaque:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao adicionar destaque",
+            erro
+        )
 
         return jsonify({
             "erro": "Não foi possível adicionar o imóvel aos destaques."
@@ -1521,7 +1571,11 @@ def trocar_destaque_manual():
 
     except Exception as erro:
         conexao.rollback()
-        print("Erro ao trocar destaque:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao trocar destaque",
+            erro
+        )
 
         return jsonify({
             "erro": "Não foi possível substituir o imóvel em destaque."
@@ -1681,7 +1735,11 @@ def cadastrar_imovel():
 
     except Exception as erro:
         conexao.rollback()
-        print("Erro ao cadastrar imóvel:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao cadastrar imóvel",
+            erro
+        )
 
         return jsonify({
             "erro": "Não foi possível cadastrar o imóvel."
@@ -1878,7 +1936,11 @@ def editar_imovel(id_imovel):
 
     except Exception as erro:
         conexao.rollback()
-        print("Erro ao editar imóvel:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao editar imóvel",
+            erro
+        )
 
         return jsonify({
             "erro": "Não foi possível atualizar o imóvel."
@@ -2028,8 +2090,10 @@ def excluir_imovel(id_imovel):
 
     except Exception as erro:
         conexao.rollback()
-        current_app.logger.exception(
-            "Falha ao excluir imovel id=%s", id_imovel
+        log_exception_safely(
+            current_app.logger,
+            f"Falha ao excluir imóvel id={id_imovel}",
+            erro
         )
         if getattr(erro, "errno", None) in (1451, 1452):
             return jsonify({

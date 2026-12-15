@@ -105,3 +105,38 @@ instalado. Portanto não foram medidos TTFB de produção, latência TiDB/Render
 plano SQL, tamanho do vídeo CloudFront, cold load real ou consumo de memória
 do navegador. O endpoint `/api/usuarios/me/favoritos` depende da migração
 pendente documentada em `backend/SCHEMA-FAVORITOS.md`.
+
+## Otimização conservadora de carregamento — 2026-12-15
+
+Medidas locais dos recursos referenciados na página Sobre:
+
+- `pic1/cta.mp4`: 7.611.846 bytes; antes tinha autoplay imediato.
+- `pic1/Group 5.png` e `pic1/asset.jpg`: 4.609.876 bytes somados; antes
+  carregavam sem `loading=lazy`.
+- O potencial total adiado no carregamento inicial é 12.221.722 bytes
+  (11,65 MiB), sem reencodar nem substituir mídia.
+
+O vídeo da CTA agora inicia quando se aproxima da área visível, com fallback
+para navegadores sem `IntersectionObserver`; as duas imagens usam lazy loading
+e decodificação assíncrona. No teste de navegador local, não houve requests
+para esses três arquivos antes da rolagem; ao chegar à CTA, o vídeo e a imagem
+de destaque foram solicitados. `asset.jpg` continuou adiada. O navegador de
+teste carregou o vídeo, mas pausou a reprodução para economizar energia; a
+reprodução visual precisa ser confirmada em um dispositivo normal.
+
+O vídeo do hero da home deixou de ser solicitado durante a carga crítica e
+começa após `load` e um período ocioso, mantendo a reprodução e o processamento
+existentes. No navegador local, a ordem observada foi `load` antes da request
+do vídeo; a request foi interceptada para não acessar o CDN durante o teste.
+
+Os três estilos que carregavam Google Fonts por `@import` agora expõem os mesmos
+links no `<head>` e fazem preconnect. As famílias e URLs não mudaram; isso
+remove a descoberta da fonte como dependência após baixar o CSS. O navegador
+confirmou o carregamento das folhas de fonte na home. Não foi feita comparação
+de tempo de rede real, pois o teste não usou o host de produção.
+
+A página Sobre foi verificada a 390 px sem overflow horizontal. A API local não
+estava ativa, então listagem de imóveis e sessão foram exibidas como
+indisponíveis; nenhum request foi enviado ao backend de produção. O cache HTTP
+do host estático não pôde ser medido localmente. A API pública mantém o TTL de
+5 segundos já configurado; ele não foi alterado.

@@ -75,14 +75,14 @@
   var sections = Array.prototype.slice.call(
     document.querySelectorAll("main section.section")
   );
-  var items = Array.prototype.slice.call(
-    document.querySelectorAll("main .prop-item")
-  );
   var timer;
 
   function runFilter() {
     var raw = input ? input.value.trim() : "";
     var tokens = norm(raw).split(/\s+/).filter(Boolean);
+    var items = Array.prototype.slice.call(
+      document.querySelectorAll("main .prop-item")
+    );
     if (clearBtn) clearBtn.hidden = !raw;
     items.forEach(function (it) {
       var t = norm(it.textContent);

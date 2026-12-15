@@ -3,10 +3,11 @@ import hashlib
 import secrets
 from datetime import timedelta
 
-from flask import Blueprint, request, jsonify, make_response
+from flask import Blueprint, current_app, request, jsonify, make_response
 from werkzeug.security import check_password_hash
 
 from app.database.connection import conectar, cursor_com_tempo, fechar_recursos
+from app.services.diagnosticos import log_exception_safely
 from app.services.autenticacao import obter_sessao
 
 
@@ -254,7 +255,7 @@ def login():
 
     except Exception as erro:
         conexao.rollback()
-        print("Erro no login:", erro)
+        log_exception_safely(current_app.logger, "Erro no login", erro)
 
         return jsonify({
             "erro": "Ocorreu um erro ao realizar o login."
@@ -297,7 +298,11 @@ def verificar_sessao():
         return resposta
 
     except Exception as erro:
-        print("Erro ao verificar sessão:", erro)
+        log_exception_safely(
+            current_app.logger,
+            "Erro ao verificar sessão",
+            erro
+        )
 
         return jsonify({
             "erro": "Não foi possível verificar a sessão."
@@ -333,7 +338,11 @@ def logout():
 
         except Exception as erro:
             conexao.rollback()
-            print("Erro ao encerrar sessão:", erro)
+            log_exception_safely(
+                current_app.logger,
+                "Erro ao encerrar sessão",
+                erro
+            )
 
             return jsonify({
                 "erro": "Não foi possível encerrar a sessão."

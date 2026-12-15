@@ -8,7 +8,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const botaoAvancar = document.querySelector(".carousel .next");
 
     if (!carousel || !carouselInner || slides.length === 0) {
-        console.error("Carrossel não encontrado.");
         return;
     }
 

@@ -3,6 +3,7 @@ from flask import Flask, g
 from flask_cors import CORS
 
 from app.database.connection import conectar, cursor_com_tempo, fechar_recursos
+from app.services.diagnosticos import log_exception_safely
 from app.routes.imoveis import imoveis_bp
 from app.routes.usuarios import usuarios_bp
 from app.routes.auth import auth_bp
@@ -79,8 +80,12 @@ def create_app():
                 "database_name": banco
             }, 200
 
-        except Exception:
-            app.logger.exception("Falha no teste de conexão com o banco.")
+        except Exception as erro:
+            log_exception_safely(
+                app.logger,
+                "Falha no teste de conexão com o banco",
+                erro
+            )
             return {
                 "api": "online",
                 "database": "offline"

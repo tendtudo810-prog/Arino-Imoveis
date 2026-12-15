@@ -327,24 +327,34 @@
             Number(firstPayload?.paginacao?.total_paginas) || 1
         );
 
-        if (onFirstPage) onFirstPage(firstPage);
+        const firstPageRenderPromise = onFirstPage
+            ? Promise.resolve().then(() => onFirstPage(firstPage))
+            : Promise.resolve();
+
+        const remainingPagesPromise = totalPages > 1
+            ? Promise.all(
+                Array.from(
+                    { length: totalPages - 1 },
+                    (_, index) => index + 2
+                ).map(async page => {
+                    const payload = await requestJSON(
+                        `/api/imoveis?page=${page}&per_page=${PER_PAGE}`
+                    );
+
+                    return getList(payload);
+                })
+            )
+            : Promise.resolve([]);
 
         if (totalPages === 1) {
+            await firstPageRenderPromise;
             return firstPage;
         }
 
-        const remainingPages = await Promise.all(
-            Array.from(
-                { length: totalPages - 1 },
-                (_, index) => index + 2
-            ).map(async page => {
-                const payload = await requestJSON(
-                    `/api/imoveis?page=${page}&per_page=${PER_PAGE}`
-                );
-
-                return getList(payload);
-            })
-        );
+        const [, remainingPages] = await Promise.all([
+            firstPageRenderPromise,
+            remainingPagesPromise
+        ]);
 
         return [
             ...firstPage,
@@ -370,10 +380,17 @@
     }
 
     async function loadProperties() {
+        Object.values(grids).forEach(grid => {
+            if (grid) {
+                grid.innerHTML = '<p class="grid-status">Carregando imóveis...</p>';
+            }
+        });
+
         try {
             const featuredPromise = fetchFeaturedProperties();
-            const allPromise = fetchAllProperties(function (firstPage) {
-                featuredPromise.then(function (featured) { renderPropertyGroups(firstPage, featured); }).catch(function () {});
+            const allPromise = fetchAllProperties(async firstPage => {
+                const featuredProperties = await featuredPromise;
+                renderPropertyGroups(firstPage, featuredProperties);
             });
             const [allProperties, featuredProperties] = await Promise.all([allPromise, featuredPromise]);
             renderPropertyGroups(allProperties, featuredProperties);

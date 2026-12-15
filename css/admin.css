@@ -833,6 +833,10 @@ body {
   .main-content {
     padding: 25px 15px;
   }
+  .main-content,
+  .dashboard-grid > .panel {
+    min-width: 0;
+  }
   .topbar {
     align-items: flex-start;
     flex-direction: column;

@@ -2,6 +2,7 @@
   var bg = document.getElementById('bg');
   var video = document.getElementById('bgVideo');
   var canvas = document.getElementById('bgCanvas');
+  if (!bg || !video || !canvas) return;
   var ctx = canvas.getContext('2d');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Bound the decoded frame buffer: a canvas costs roughly 4 bytes per pixel.
@@ -53,13 +54,32 @@
     var r = video.play();
     if (r && r.catch) r.catch(function () {});
   }
+
+  function startPlayback() {
+    var play = function () {
+      var r = video.play();
+      if (r && r.catch) r.catch(function () {});
+      setTimeout(function () {
+        if (video.readyState < 2) retryWithoutCors();
+      }, 4000);
+    };
+
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(play, { timeout: 1500 });
+    } else {
+      window.setTimeout(play, 0);
+    }
+  }
+
   video.addEventListener('playing', startCapture);
   video.addEventListener('ended', onEnded);
   video.addEventListener('error', function () {
     if (video.hasAttribute('crossorigin') && !retried) retryWithoutCors();
     else video.style.display = 'none';
   });
-  setTimeout(function () { if (video.readyState < 2) retryWithoutCors(); }, 4000);
-  var p = video.play();
-  if (p && p.catch) p.catch(function () {});
+  if (document.readyState === 'complete') {
+    startPlayback();
+  } else {
+    window.addEventListener('load', startPlayback, { once: true });
+  }
 })();
