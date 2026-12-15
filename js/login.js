@@ -36,6 +36,9 @@ formulario.addEventListener("submit", async function (evento) {
 
     if (botaoEntrar.disabled) return;
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+
     try {
         botaoEntrar.disabled = true;
         botaoEntrar.setAttribute("aria-busy", "true");
@@ -50,6 +53,7 @@ formulario.addEventListener("submit", async function (evento) {
                 },
                 credentials: "include",
                 cache: "no-store",
+                signal: controller.signal,
                 body: JSON.stringify(dadosLogin)
             }
         );
@@ -73,10 +77,17 @@ formulario.addEventListener("submit", async function (evento) {
         }
 
     } catch (erro) {
-        console.error("Erro ao realizar login:", erro);
-        mensagem.textContent =
-            erro.message || "Não foi possível conectar ao servidor.";
+        if (erro.name === "AbortError") {
+            console.error("Tempo limite excedido ao realizar login.");
+            mensagem.textContent =
+                "O servidor demorou para responder. Tente novamente em alguns instantes.";
+        } else {
+            console.error("Erro ao realizar login:", erro);
+            mensagem.textContent =
+                erro.message || "Não foi possível conectar ao servidor.";
+        }
     } finally {
+        window.clearTimeout(timeoutId);
         botaoEntrar.disabled = false;
         botaoEntrar.removeAttribute("aria-busy");
     }

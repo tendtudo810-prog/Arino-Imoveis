@@ -71,6 +71,8 @@ class DatabaseConnectionTests(unittest.TestCase):
             self.assertTrue(pool.options["pool_reset_session"])
             self.assertTrue(pool.options["use_pure"])
             self.assertEqual(pool.options["connection_timeout"], 10)
+            self.assertEqual(pool.options["read_timeout"], 10)
+            self.assertEqual(pool.options["write_timeout"], 10)
             self.assertNotIn("ssl_verify_cert", pool.options)
             self.assertNotIn("ssl_verify_identity", pool.options)
 

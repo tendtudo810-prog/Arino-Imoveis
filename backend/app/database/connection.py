@@ -308,6 +308,8 @@ def _obter_pool() -> Optional[MySQLConnectionPool]:
 
             parametros.update({
                 "connection_timeout": 10,
+                "read_timeout": 10,
+                "write_timeout": 10,
                 "use_pure": True
             })
 

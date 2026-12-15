@@ -64,6 +64,7 @@ Variáveis de ambiente relacionadas ao pool:
 - `DB_POOL_SIZE`: conexões abertas por pool/processo. O padrão é 5.
 - `DB_POOL_ACQUIRE_TIMEOUT`: espera máxima por uma conexão disponível, em segundos. O padrão é 5.
 - `DB_POOL_RETRY_INTERVAL`: intervalo entre tentativas de aquisição, em segundos. O padrão é 0,05.
+- Leitura e escrita do MySQL têm timeout de 10 segundos por operação.
 - `DB_SSL_ENABLED`: `true` ativa TLS; `false` desativa TLS para MySQL local.
 - `DB_SSL_CA`: CA usada quando TLS está ativado.
 

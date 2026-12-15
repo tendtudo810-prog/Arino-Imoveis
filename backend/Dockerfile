@@ -16,4 +16,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Inicia o servidor Flask com Gunicorn
-CMD ["sh", "-c", "gunicorn run:app --bind 0.0.0.0:${PORT:-3000}"]
+CMD ["sh", "-c", "gunicorn run:app --bind 0.0.0.0:${PORT:-3000} --workers 1 --worker-class gthread --threads 4"]
