@@ -496,7 +496,7 @@ def obter_imovel_publico(id_imovel):
         # O código é um identificador interno e não faz parte da visualização pública.
         imovel.pop("codigo", None)
         resposta = jsonify({"imovel": imovel})
-        resposta.headers["Cache-Control"] = "public, max-age=5, must-revalidate"
+        resposta.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
         return resposta, 200
     except Exception as erro:
         log_exception_safely(
@@ -774,7 +774,7 @@ def listar_imoveis_publicos():
             }
         })
         # TTL curto reduz consultas repetidas sem esconder anúncios novos por muito tempo.
-        resposta.headers["Cache-Control"] = "public, max-age=5, must-revalidate"
+        resposta.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
         return resposta, 200
 
     except Exception as erro:
@@ -861,7 +861,7 @@ def listar_imoveis_destaques():
             )
 
         resposta = jsonify(destaques)
-        resposta.headers["Cache-Control"] = "public, max-age=5, must-revalidate"
+        resposta.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
         return resposta, 200
 
     except Exception as erro:

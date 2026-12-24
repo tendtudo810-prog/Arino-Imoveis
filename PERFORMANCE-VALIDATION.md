@@ -100,11 +100,12 @@ proposto ou criado porque o catálogo de produção não estava acessível.
 
 ## Itens ainda não medidos
 
-Não havia banco/credenciais disponíveis e o Python acessível não tinha Flask
-instalado. Portanto não foram medidos TTFB de produção, latência TiDB/Render,
-plano SQL, tamanho do vídeo CloudFront, cold load real ou consumo de memória
-do navegador. O endpoint `/api/usuarios/me/favoritos` depende da migração
-pendente documentada em `backend/SCHEMA-FAVORITOS.md`.
+Não há banco de teste isolado/credenciais configurado. Portanto não foram
+medidos TTFB de produção, latência TiDB/Render, plano SQL, tamanho do vídeo
+CloudFront, cold load real ou consumo de memória do navegador. Os testes locais
+mockados não verificam conectividade real. O endpoint
+`/api/usuarios/me/favoritos` depende da migração pendente documentada em
+`backend/SCHEMA-FAVORITOS.md`.
 
 ## Otimização conservadora de carregamento — 2026-12-15
 
@@ -140,3 +141,114 @@ estava ativa, então listagem de imóveis e sessão foram exibidas como
 indisponíveis; nenhum request foi enviado ao backend de produção. O cache HTTP
 do host estático não pôde ser medido localmente. A API pública mantém o TTL de
 5 segundos já configurado; ele não foi alterado.
+
+## Carregamento progressivo da listagem e imagens — 2026-12-21
+
+Medições estáticas locais antes/depois:
+
+- `imoveis.html`: 42.534 → 14.288 bytes (−66,41%), removendo 24 cards de
+  exemplo repetidos e preservando as quatro seções com estado de carregamento.
+- Scripts externos na página: 7 → 5; removidos `hero.js` e `anuncios.js`,
+  cujos alvos não existem nessa página.
+- Imagens da página Sobre: os originais somam 4.609.876 bytes. Os candidatos
+  responsivos somam 509.156 bytes em 640w (−88,96%) e 1.102.437 bytes em 960w
+  (−76,09%). O browser escolhe o candidato conforme viewport/DPR; os originais
+  foram mantidos.
+
+A listagem agora mostra até 12 cards iniciais por seção após a primeira página
+da API, sem aguardar a chamada de destaques nem as demais páginas. O catálogo
+completo continua sendo carregado para preservar ordenações e busca global,
+mas as páginas posteriores são requisitadas em lotes de no máximo duas e uma
+falha tardia mantém os primeiros imóveis visíveis com aviso. A contagem total
+de chamadas do catálogo não muda quando todas as páginas terminam de carregar.
+
+Os testes Node com respostas mockadas verificam a exibição antes da conclusão
+dos destaques/páginas seguintes, o limite de concorrência, a busca após a
+chegada de resultados progressivos e a permanência dos primeiros resultados em
+falha tardia. As medições de bytes são do workspace, sem compressão HTTP; não
+representam bytes transferidos em produção. Não foram medidos LCP, INP, CLS,
+TTFB nem cache do host: o navegador local não teve uma API isolada disponível
+para medir esses tempos, e nenhum banco de teste foi configurado. Os testes de
+backend executados foram apenas os que usam mocks e não acessam banco.
+
+## Investigação de latência da API — 2026-12-23
+
+### Produção observada (código ainda não atualizado)
+
+- O primeiro acesso medido à API levou 17,513 s de TTFB; durante a inicialização
+  o Render exibiu “Service waking up”. Uma chamada de destaques na home chegou
+  a 13,985 s. Isso é compatível com cold start do serviço, não prova que a
+  consulta de destaques isoladamente levou esse tempo.
+- Em chamadas posteriores, `/api/imoveis/destaques` respondeu em 1,731 s e a
+  listagem em 1,793 s. Uma resposta anônima de `/api/auth/me` levou 247 ms.
+  Essa resposta não consulta o banco sem cookie; o valor anterior de 5,730 s
+  ocorreu durante a mesma janela de cold start e não demonstra gargalo próprio
+  da rota anônima.
+- A produção ainda envia `Cache-Control: public, max-age=5, must-revalidate` e
+  `cf-cache-status: DYNAMIC`. No navegador, duas chamadas iguais dentro de cinco
+  segundos levaram 1.628 s e 1 ms; após a expiração do TTL, outra levou 2.987 s.
+  O cache do navegador funciona no período curto, mas a CDN não está cacheando
+  esses endpoints.
+- A imagem
+  `/api/uploads/imoveis/075b45e8650d4d3683f72f95b4a435df.jpg` responde 404 com
+  `Content-Type: text/html`; o arquivo não existe neste workspace. Não foi
+  possível restaurar um arquivo ausente sem a mídia original ou acesso ao
+  armazenamento de produção.
+
+### Alterações locais, não publicadas
+
+- A listagem da página `imoveis.html` já inclui `posicao_destaque` e fazia uma
+  segunda chamada a `/api/imoveis/destaques`. Essa chamada foi removida: a
+  mesma resposta da listagem alimenta os destaques iniciais e, após a
+  paginação, a seção é atualizada com o catálogo completo. Uma chamada pública
+  a menos por visita, sem remover a rota de destaques usada pela home.
+- Sessões de cliente agora renovam a expiração persistida somente quando faltam
+  15 dias ou menos; sessões administrativas já no prazo máximo não recebem
+  `UPDATE`/`COMMIT` repetidos. Sessões antigas com prazo finito e sessões de
+  cliente próximas de expirar continuam sendo renovadas.
+- O pool padrão passou de cinco para quatro conexões eager, igualando a
+  capacidade ao Gunicorn configurado com quatro threads e evitando uma conexão
+  inicial não utilizável por uma quinta thread. O tamanho continua configurável
+  por `DB_POOL_SIZE`; não foi aumentado.
+- As respostas públicas no código local usam `max-age=30` e
+  `stale-while-revalidate=120`. A produção ainda anuncia cinco segundos até um
+  deploy; não se atribui a mudança local qualquer ganho medido na produção.
+- O frontend mantém fallback visual para imagens 404. Como o endpoint serve
+  arquivos do filesystem local e o Render Free perde arquivos locais ao
+  reiniciar ou suspender o serviço, a persistência precisa ser confirmada no
+  painel; restaurar a foto exige o original e armazenamento persistente
+  (disco pago ou armazenamento de objetos).
+
+O Connector/Python cria todas as conexões do pool durante a inicialização, mas
+não há logs do banco de produção para separar o tempo de criação do pool do
+tempo de conexão, SQL e cold start do host. Nenhum índice ou migration foi
+proposto sem catálogo/plano SQL. Testes locais com mocks validam a redução de
+chamadas e writes, mas não fornecem TTFB comparável ao banco de produção.
+
+## Carregamento resiliente do frontend — 2026-12-23
+
+As páginas inicial (`index.html`) e de imóveis (`imoveis.html`) agora usam
+`js/public-api.js` para leituras públicas. O orçamento total é de 75 s:
+a primeira tentativa pode levar até 55 s e a única repetição recebe o tempo
+restante, após 750 ms. Esse limite considera o wake-up de aproximadamente um
+minuto documentado para o Render Free, mas evita dois timeouts completos de 60 s.
+Em falha de rede, timeout, JSON inválido ou HTTP transitório (408, 425, 429,
+500, 502, 503, 504), é feita exatamente uma repetição sequencial. Respostas de
+outros status HTTP não são repetidas automaticamente. Sem sucesso, a página
+mantém o estado atual, explica que o servidor pode estar iniciando e oferece
+retry manual; não há polling.
+
+As duas páginas guardam temporariamente apenas campos públicos permitidos de
+imóveis em `sessionStorage`, limitado a 250 registros por chave e 24 horas.
+Dados previamente carregados permanecem visíveis durante a atualização com
+aviso explícito de que podem estar desatualizados. Nenhum conteúdo de
+autenticação, administrativo, telefone/email, senha ou token é serializado.
+Uma resposta vazia válida continua exibindo o estado de catálogo sem resultados,
+distinto da falha de rede/API.
+
+Testes mockados locais validaram JSON normal, status transitório, timeout,
+limite total de duas tentativas, resposta HTML/malformada, cache público com
+allowlist, cache expirado, carregamento de cache na home/listagem, retry manual
+sem requisições ou cards duplicados, estados vazios e preservação da paginação
+progressiva. Não foi feito deploy; medições da versão publicada não validam as
+alterações locais nem provam redução do tempo de cold start do Render.

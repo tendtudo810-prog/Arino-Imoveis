@@ -136,6 +136,24 @@ class PropertyMediaQueryTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.headers["Cache-Control"],
-            "public, max-age=5, must-revalidate",
+            "public, max-age=30, stale-while-revalidate=120",
         )
         self.assertNotIn("codigo", response.get_json()["imovel"])
+
+    def test_public_highlights_use_one_query_and_cache_headers(self):
+        cursor = FakeCursor([])
+
+        with (
+            patch.object(imoveis_routes, "conectar", return_value=object()),
+            patch.object(imoveis_routes, "cursor_com_tempo", return_value=cursor),
+            patch.object(imoveis_routes, "fechar_recursos"),
+        ):
+            response = create_app().test_client().get("/api/imoveis/destaques")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), [])
+        self.assertEqual(len(cursor.queries), 1)
+        self.assertEqual(
+            response.headers["Cache-Control"],
+            "public, max-age=30, stale-while-revalidate=120",
+        )

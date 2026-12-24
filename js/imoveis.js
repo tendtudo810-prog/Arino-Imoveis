@@ -19,6 +19,8 @@
     };
 
     const PER_PAGE = 50;
+    const INITIAL_VISIBLE_PROPERTIES = 12;
+    const MAX_PARALLEL_PAGE_REQUESTS = 2;
 
     // =====================================================
     // 2. FUNÇÕES AUXILIARES
@@ -51,7 +53,7 @@
             return payload.imoveis;
         }
 
-        return [];
+        throw new TypeError('Formato de resposta da API de imóveis inválido.');
     }
 
     // A API separa categoria (tipo) de finalidade.
@@ -208,6 +210,11 @@
                 src="${escapeHTML(image)}"
                 alt="${title}"
                 loading="lazy"
+                decoding="async"
+                width="800"
+                height="600"
+                fetchpriority="low"
+                onerror="this.hidden=true"
                 style="width:100%;height:100%;object-fit:cover;display:block;"
             >`
             : '';
@@ -291,27 +298,7 @@
     // =====================================================
 
     async function requestJSON(endpoint) {
-        const response = await fetch(`${API_BASE}${endpoint}`, {
-            method: 'GET',
-            headers: {
-                'Accept': 'application/json'
-            }
-        });
-
-        if (!response.ok) {
-            throw new Error(
-                `Erro ao carregar ${endpoint}: HTTP ${response.status}`
-            );
-        }
-
-        return response.json();
-    }
-
-    // Busca os imóveis selecionados pelo administrador.
-    async function fetchFeaturedProperties() {
-        const payload = await requestJSON('/api/imoveis/destaques');
-
-        return getList(payload);
+        return window.ArinoPublicApi.fetchJSON(`${API_BASE}${endpoint}`);
     }
 
     // Percorre todas as páginas da listagem pública.
@@ -327,73 +314,156 @@
             Number(firstPayload?.paginacao?.total_paginas) || 1
         );
 
-        const firstPageRenderPromise = onFirstPage
-            ? Promise.resolve().then(() => onFirstPage(firstPage))
-            : Promise.resolve();
+        onFirstPage(firstPage, totalPages > 1);
 
-        const remainingPagesPromise = totalPages > 1
-            ? Promise.all(
-                Array.from(
-                    { length: totalPages - 1 },
-                    (_, index) => index + 2
-                ).map(async page => {
+        if (totalPages === 1) return firstPage;
+
+        // Permite pintar os primeiros resultados antes de buscar o restante.
+        await new Promise(resolve => window.setTimeout(resolve, 0));
+
+        const remainingProperties = [];
+        for (
+            let firstPageNumber = 2;
+            firstPageNumber <= totalPages;
+            firstPageNumber += MAX_PARALLEL_PAGE_REQUESTS
+        ) {
+            const pageNumbers = Array.from(
+                { length: Math.min(
+                    MAX_PARALLEL_PAGE_REQUESTS,
+                    totalPages - firstPageNumber + 1
+                ) },
+                (_, index) => firstPageNumber + index
+            );
+            const pageResults = await Promise.allSettled(
+                pageNumbers.map(async page => {
                     const payload = await requestJSON(
                         `/api/imoveis?page=${page}&per_page=${PER_PAGE}`
                     );
-
                     return getList(payload);
                 })
-            )
-            : Promise.resolve([]);
-
-        if (totalPages === 1) {
-            await firstPageRenderPromise;
-            return firstPage;
+            );
+            const failedPage = pageResults.find(result => result.status === 'rejected');
+            if (failedPage) throw failedPage.reason;
+            remainingProperties.push(
+                ...pageResults.flatMap(result => result.value)
+            );
         }
 
-        const [, remainingPages] = await Promise.all([
-            firstPageRenderPromise,
-            remainingPagesPromise
-        ]);
-
-        return [
-            ...firstPage,
-            ...remainingPages.flat()
-        ];
+        return [...firstPage, ...remainingProperties];
     }
 
     // =====================================================
     // 6. ORGANIZAÇÃO DOS IMÓVEIS
     // =====================================================
 
-    function renderPropertyGroups(allProperties, featuredProperties) {
+    function renderPropertyGroups(
+        allProperties,
+        featuredProperties,
+        initial = false
+    ) {
+        const visibleProperties = properties => initial
+            ? properties.slice(0, INITIAL_VISIBLE_PROPERTIES)
+            : properties;
         renderGrid(grids.destaques, featuredProperties);
         renderGrid(grids.procurados, [], 'Em breve, você poderá conferir os imóveis mais procurados.');
         const wellLocated = allProperties
             .filter(property => property.bairro || property.localizacao || property.cidade)
             .sort((a, b) => getLocation(a).localeCompare(getLocation(b), 'pt-BR'));
-        renderGrid(grids.localizados, wellLocated);
+        renderGrid(grids.localizados, visibleProperties(wellLocated));
         const premiumProperties = [...allProperties]
             .sort((a, b) => getPriceValue(b.preco) - getPriceValue(a.preco));
-        renderGrid(grids.nobres, premiumProperties);
-        renderGrid(grids.disponiveis, allProperties);
+        renderGrid(grids.nobres, visibleProperties(premiumProperties));
+        renderGrid(grids.disponiveis, visibleProperties(allProperties));
+        window.dispatchEvent(new Event('arino:properties-updated'));
     }
 
-    async function loadProperties() {
+    function getFeaturedFromPage(properties) {
+        return properties
+            .filter(property =>
+                property.posicao_destaque !== null &&
+                property.posicao_destaque !== undefined
+            )
+            .sort((a, b) =>
+                Number(a.posicao_destaque) - Number(b.posicao_destaque)
+            )
+            .map(property => ({ ...property, destaque: true }));
+    }
+
+    function appendGridNotice(grid, message, retry) {
+        if (!grid) return;
+        const notice = document.createElement('p');
+        notice.className = 'grid-status';
+        notice.setAttribute('role', 'status');
+        notice.textContent = message;
+        grid.appendChild(notice);
+        if (retry) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn property-retry';
+            button.textContent = 'Tentar novamente';
+            button.addEventListener('click', retry);
+            grid.appendChild(button);
+        }
+    }
+
+    function clearGridNotices() {
         Object.values(grids).forEach(grid => {
-            if (grid) {
-                grid.innerHTML = '<p class="grid-status">Carregando imóveis...</p>';
-            }
+            if (!grid) return;
+            grid.querySelectorAll('.grid-status, .property-retry').forEach(
+                element => element.remove()
+            );
         });
+    }
+
+    const PROPERTY_CACHE_KEY = 'catalog';
+    let loadPromise = null;
+    let hasDisplayedProperties = false;
+
+    async function loadPropertiesOnce() {
+        let initialPageRendered = false;
+        let catalogHasMorePages = false;
 
         try {
-            const featuredPromise = fetchFeaturedProperties();
-            const allPromise = fetchAllProperties(async firstPage => {
-                const featuredProperties = await featuredPromise;
-                renderPropertyGroups(firstPage, featuredProperties);
+            clearGridNotices();
+            if (hasDisplayedProperties) {
+                appendGridNotice(
+                    grids.disponiveis,
+                    'Exibindo imóveis salvos ou já carregados enquanto atualizamos. Esses dados podem estar desatualizados.'
+                );
+            } else {
+                Object.values(grids).forEach(grid => {
+                    if (grid) {
+                        grid.innerHTML = '<p class="grid-status">Carregando imóveis...</p>';
+                    }
+                });
+            }
+
+            const allProperties = await fetchAllProperties((firstPage, hasMorePages) => {
+                initialPageRendered = true;
+                catalogHasMorePages = hasMorePages;
+                hasDisplayedProperties = true;
+                renderPropertyGroups(
+                    firstPage,
+                    getFeaturedFromPage(firstPage),
+                    hasMorePages
+                );
+                if (!hasMorePages) {
+                    window.ArinoPublicApi.saveProperties(
+                        PROPERTY_CACHE_KEY,
+                        firstPage
+                    );
+                }
             });
-            const [allProperties, featuredProperties] = await Promise.all([allPromise, featuredPromise]);
-            renderPropertyGroups(allProperties, featuredProperties);
+            if (catalogHasMorePages) {
+                window.ArinoPublicApi.saveProperties(
+                    PROPERTY_CACHE_KEY,
+                    allProperties
+                );
+                renderPropertyGroups(
+                    allProperties,
+                    getFeaturedFromPage(allProperties)
+                );
+            }
 
             console.info(
                 `[Arino Imóveis] ${allProperties.length} imóveis carregados.`
@@ -405,22 +475,66 @@
                 error
             );
 
-            Object.values(grids).forEach(grid => {
-                if (grid) {
-                    grid.innerHTML = `
-                        <p style="grid-column:1/-1;">
-                            Não foi possível carregar os imóveis.
-                            Tente novamente mais tarde.
-                        </p>
-                    `;
+            if (initialPageRendered) {
+                appendGridNotice(
+                    grids.disponiveis,
+                    'Não foi possível atualizar todo o catálogo. Os imóveis exibidos podem estar incompletos ou desatualizados.',
+                    loadProperties
+                );
+            } else {
+                if (!hasDisplayedProperties) {
+                    Object.values(grids).forEach(grid => {
+                        if (grid) grid.innerHTML = '';
+                    });
                 }
-            });
+                const temporary = window.ArinoPublicApi.isTemporaryError(error);
+                const message = temporary
+                    ? (hasDisplayedProperties
+                        ? 'Não foi possível atualizar os imóveis. O servidor pode estar iniciando; os dados salvos nesta sessão podem estar desatualizados.'
+                        : 'Não foi possível carregar os imóveis. O servidor pode estar iniciando; tente novamente em instantes.')
+                    : 'A API não aceitou a consulta de imóveis. Tente novamente ou volte mais tarde.';
+                Object.values(grids).forEach(grid => appendGridNotice(
+                    grid,
+                    message,
+                    loadProperties
+                ));
+            }
         }
+    }
+
+    function loadProperties() {
+        if (loadPromise) return loadPromise;
+        loadPromise = loadPropertiesOnce().finally(() => {
+            loadPromise = null;
+        });
+        return loadPromise;
     }
 
     // =====================================================
     // 7. INICIALIZAÇÃO
     // =====================================================
+
+    const cachedCatalog = window.ArinoPublicApi.readProperties(
+        PROPERTY_CACHE_KEY
+    );
+    if (cachedCatalog) {
+        hasDisplayedProperties = true;
+        renderPropertyGroups(
+            cachedCatalog.properties,
+            getFeaturedFromPage(cachedCatalog.properties),
+            cachedCatalog.properties.length > INITIAL_VISIBLE_PROPERTIES
+        );
+        appendGridNotice(
+            grids.disponiveis,
+            'Exibindo imóveis salvos nesta sessão enquanto atualizamos. Esses dados podem estar desatualizados.'
+        );
+    } else {
+        Object.values(grids).forEach(grid => {
+            if (grid) {
+                grid.innerHTML = '<p class="grid-status">Carregando imóveis...</p>';
+            }
+        });
+    }
 
     loadProperties();
 

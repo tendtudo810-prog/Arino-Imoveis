@@ -4,6 +4,7 @@ from flask import g, has_request_context
 from app.database.connection import conectar, cursor_com_tempo, fechar_recursos
 
 EXPIRACAO_ADMINISTRADOR = "9999-12-31 23:59:59"
+RENOVAR_SESSAO_USUARIO_ANTES_SEGUNDOS = 15 * 24 * 60 * 60
 
 
 def gerar_hash(token):
@@ -31,7 +32,10 @@ def obter_sessao(token):
             """
             SELECT s.id_sessao, s.id_usuario, s.id_administrador,
                    s.expira_em,
+                   UNIX_TIMESTAMP(s.expira_em) AS expira_em_timestamp,
                    UNIX_TIMESTAMP(DATE_ADD(NOW(), INTERVAL 30 DAY)) AS proxima_expiracao_usuario,
+                   TIMESTAMPDIFF(SECOND, NOW(), s.expira_em) AS segundos_ate_expiracao,
+                   (s.expira_em < '9999-12-31 23:59:59') AS requer_renovacao_administrador,
                    u.nome_usuario, u.email_usuario, u.telefone_usuario,
                    u.status_usuario,
                    a.nome_administrador, a.email_administrador,
@@ -53,11 +57,12 @@ def obter_sessao(token):
                 _expirar_sessao(cursor, sessao["id_sessao"])
                 conexao.commit()
                 return None
-            cursor.execute(
-                "UPDATE tbl_sessoes SET expira_em = %s WHERE id_sessao = %s",
-                (EXPIRACAO_ADMINISTRADOR, sessao["id_sessao"]),
-            )
-            conexao.commit()
+            if sessao["requer_renovacao_administrador"]:
+                cursor.execute(
+                    "UPDATE tbl_sessoes SET expira_em = %s WHERE id_sessao = %s",
+                    (EXPIRACAO_ADMINISTRADOR, sessao["id_sessao"]),
+                )
+                conexao.commit()
             if has_request_context():
                 g.arino_auth_cookie = (token, "administrador")
             return {
@@ -73,11 +78,14 @@ def obter_sessao(token):
             return None
 
         # Só uma sessão comum válida renova o prazo móvel de inatividade.
-        cursor.execute(
-            "UPDATE tbl_sessoes SET expira_em = DATE_ADD(NOW(), INTERVAL 30 DAY) WHERE id_sessao = %s",
-            (sessao["id_sessao"],),
-        )
-        conexao.commit()
+        expira_em = sessao["expira_em_timestamp"]
+        if sessao["segundos_ate_expiracao"] <= RENOVAR_SESSAO_USUARIO_ANTES_SEGUNDOS:
+            cursor.execute(
+                "UPDATE tbl_sessoes SET expira_em = DATE_ADD(NOW(), INTERVAL 30 DAY) WHERE id_sessao = %s",
+                (sessao["id_sessao"],),
+            )
+            conexao.commit()
+            expira_em = sessao["proxima_expiracao_usuario"]
         if has_request_context():
             g.arino_auth_cookie = (token, "usuario")
         return {
@@ -86,8 +94,7 @@ def obter_sessao(token):
             "email": sessao["email_usuario"],
             "telefone": sessao["telefone_usuario"],
             "tipo_conta": "usuario",
-            "expira_em": int(sessao["proxima_expiracao_usuario"])
-            if sessao["proxima_expiracao_usuario"] is not None else None,
+            "expira_em": int(expira_em) if expira_em is not None else None,
         }
     except Exception:
         conexao.rollback()

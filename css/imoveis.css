@@ -552,6 +552,7 @@ main section.section[data-hd-hide] { display: none; }
 .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 
 .prop-grid { display: grid; gap: 24px; grid-template-columns: 1fr; }
+.property-retry { grid-column: 1 / -1; justify-self: center; }
 
 .prop {
   height: 100%;

@@ -361,7 +361,7 @@
           (image
             ? '<img src="' + escapeHTML(image) +
               '" alt="' + escapeHTML(property.titulo || 'Imóvel') +
-              '" loading="lazy">'
+              '" loading="lazy" decoding="async" width="800" height="600" fetchpriority="low" onerror="this.hidden=true">'
             : '<div class="prop-image-placeholder">Imagem indisponível</div>') +
 
           '<span class="tag">' +
@@ -461,7 +461,7 @@
 
     var list = Array.isArray(data)
       ? data
-      : data.imoveis || data.items || data.data || [];
+      : data && [data.imoveis, data.items, data.data].find(Array.isArray);
 
     if (!Array.isArray(list)) {
       throw new Error('Formato de resposta da API inválido.');
@@ -490,47 +490,68 @@
     applyFilter(activeFilter);
   }
 
+  var HIGHLIGHTS_CACHE_KEY = 'home-highlights';
+  var highlightsRequest = null;
+  var hasCachedHighlights = false;
+
+  function showHighlightsStatus(message, retry) {
+    if (!grid) return;
+    grid.querySelectorAll('.grid-status, .property-retry').forEach(function (element) {
+      element.remove();
+    });
+    var status = document.createElement('p');
+    status.className = 'grid-status';
+    status.setAttribute('role', 'status');
+    status.textContent = message;
+    grid.appendChild(status);
+    if (retry) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn property-retry';
+      button.textContent = 'Tentar novamente';
+      button.addEventListener('click', loadHighlights);
+      grid.appendChild(button);
+    }
+  }
+
   /* ---------- load highlights ---------- */
 
   async function loadHighlights() {
     if (!grid) return;
+    if (highlightsRequest) return highlightsRequest;
 
     if (!apiBase) {
-      grid.innerHTML =
-        '<p class="grid-status">Endereço da API não configurado.</p>';
-
+      showHighlightsStatus('Endereço da API não configurado.');
       console.error('ARINO_API_URL não foi definido em js/config.js.');
       return;
     }
 
-    grid.innerHTML =
-      '<p class="grid-status">Carregando imóveis em destaque...</p>';
-
-    try {
-      var response = await fetch(
-        apiBase + '/api/imoveis/destaques',
-        {
-          method: 'GET',
-          headers: {
-            'Accept': 'application/json'
-          }
-        }
+    if (!hasCachedHighlights) {
+      showHighlightsStatus('Carregando imóveis em destaque...');
+    } else {
+      showHighlightsStatus(
+        'Exibindo destaques salvos nesta sessão enquanto atualizamos. Esses dados podem estar desatualizados.'
       );
-
-      if (!response.ok) {
-        throw new Error('A API respondeu com HTTP ' + response.status);
-      }
-
-      var data = await response.json();
-
-      renderProperties(data);
-
-    } catch (error) {
-      console.error('Erro ao carregar imóveis destacados:', error);
-
-      grid.innerHTML =
-        '<p class="grid-status">Não foi possível carregar os imóveis. Tente novamente mais tarde.</p>';
     }
+
+    highlightsRequest = window.ArinoPublicApi.fetchJSON(
+      apiBase + '/api/imoveis/destaques'
+    ).then(function (data) {
+      renderProperties(data);
+      window.ArinoPublicApi.saveProperties(HIGHLIGHTS_CACHE_KEY, properties);
+    }).catch(function (error) {
+      console.error('Erro ao carregar imóveis destacados:', error);
+      var temporary = window.ArinoPublicApi.isTemporaryError(error);
+      var message = temporary
+        ? (hasCachedHighlights
+          ? 'Não foi possível atualizar os destaques. O servidor pode estar iniciando; os dados salvos podem estar desatualizados.'
+          : 'Não foi possível carregar os destaques. O servidor pode estar iniciando; tente novamente em instantes.')
+        : 'A API não aceitou a consulta de destaques. Tente novamente ou volte mais tarde.';
+      showHighlightsStatus(message, loadHighlights);
+    }).finally(function () {
+      highlightsRequest = null;
+    });
+    return highlightsRequest;
   }
 
   /* ---------- search ---------- */
@@ -555,6 +576,19 @@
         });
       }
     });
+  }
+
+  var cachedHighlights = window.ArinoPublicApi.readProperties(
+    HIGHLIGHTS_CACHE_KEY
+  );
+  if (cachedHighlights) {
+    hasCachedHighlights = true;
+    renderProperties(cachedHighlights.properties);
+    showHighlightsStatus(
+      'Exibindo destaques salvos nesta sessão enquanto atualizamos. Esses dados podem estar desatualizados.'
+    );
+  } else {
+    showHighlightsStatus('Carregando imóveis em destaque...');
   }
 
   loadHighlights();

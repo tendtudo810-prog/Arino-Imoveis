@@ -16,7 +16,10 @@ from mysql.connector.pooling import MySQLConnectionPool, PooledMySQLConnection
 # Localiza o diretório backend
 BASE_DIR = Path(__file__).resolve().parents[2]
 CA_CERTIFICATE = BASE_DIR / "certificates" / "ca.pem"
-DEFAULT_POOL_SIZE = 5
+# Connector/Python eagerly opens every pool connection during initialization.
+# Keep the cold-start burst bounded; deployments can override this after
+# measuring their database connection budget and concurrent request load.
+DEFAULT_POOL_SIZE = 4
 DEFAULT_POOL_ACQUIRE_TIMEOUT = 5.0
 DEFAULT_POOL_RETRY_INTERVAL = 0.05
 _connection_pool: Optional[MySQLConnectionPool] = None

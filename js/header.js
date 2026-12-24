@@ -103,6 +103,8 @@
     spy();
   }
 
+  window.addEventListener("arino:properties-updated", runFilter);
+
   if (input) {
     input.addEventListener("input", function () {
       if (clearBtn) clearBtn.hidden = !input.value;

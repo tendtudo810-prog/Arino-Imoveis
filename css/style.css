@@ -784,6 +784,11 @@ button {
   color: var(--muted);
 }
 
+.property-retry {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
 .section-cta {
   margin-top: 48px;
   text-align: center;

@@ -269,7 +269,7 @@ class FlaskAuthFavoritesIntegrationTests(unittest.TestCase):
             connection.close()
         self.assertEqual(self.client.get("/api/auth/me", headers={"Origin": "https://www.arinoimoveis.com.br"}).status_code, 200)
         expiry_after_me = self._session_expiry()
-        self.assertGreater(expiry_after_me, session_row[3])
+        self.assertEqual(expiry_after_me, session_row[3])
         logout = self.client.post("/api/auth/logout", headers={"X-Forwarded-Proto": "https"})
         self.assertEqual(logout.status_code, 200)
         self.assertIn("Max-Age=0", logout.headers.get("Set-Cookie", ""))
@@ -305,6 +305,17 @@ class FlaskAuthFavoritesIntegrationTests(unittest.TestCase):
         self.assertTrue(response.headers.get("Set-Cookie", "").startswith("arino_session="))
         self.assertEqual(self.client.get("/api/auth/me").get_json()["tipo_conta"], "usuario")
         token_hash = gerar_hash(self._token())
+        connection = _connection()
+        cursor = connection.cursor()
+        try:
+            cursor.execute(
+                "UPDATE tbl_sessoes SET expira_em = DATE_ADD(NOW(), INTERVAL 10 DAY) WHERE token_hash = %s",
+                (token_hash,),
+            )
+            connection.commit()
+        finally:
+            cursor.close()
+            connection.close()
         initial = self._session_expiry()
         self.client.get("/api/auth/me")
         self.assertGreater(self._session_expiry(), initial)

@@ -17,6 +17,12 @@ from app.database import connection as database
 
 
 class DatabaseConnectionTests(unittest.TestCase):
+    def test_default_pool_matches_gunicorn_thread_capacity(self):
+        with patch.dict(os.environ, {}, clear=True):
+            configuration = database._obter_configuracao_pool()
+
+        self.assertEqual(configuration["pool_size"], 4)
+
     def test_connections_reuse_configured_pool_and_return_leases(self):
         class FakeLease:
             def __init__(self, pool):

@@ -115,6 +115,11 @@
   function showPhoto(url, alt, activeButton) {
     var stage = document.getElementById('stage');
     var empty = document.getElementById('gallery-empty');
+    stage.onerror = function () {
+      stage.hidden = true;
+      empty.hidden = false;
+      empty.textContent = 'Imagem indisponível.';
+    };
     stage.src = url;
     stage.alt = alt;
     stage.hidden = false;
@@ -144,6 +149,8 @@
       image.alt = '';
       image.loading = 'lazy';
       image.decoding = 'async';
+      image.width = 160;
+      image.height = 100;
       button.appendChild(image);
       button.addEventListener('click', function () { showPhoto(photo.url, photo.alt, button); });
       gallery.appendChild(button);
@@ -269,8 +276,9 @@
     showLoadError('Imóvel não encontrado.');
     return;
   }
+  initFavorite();
   fetch(api + '/api/imoveis/' + encodeURIComponent(propertyId), { headers: { Accept: 'application/json' } })
     .then(function (response) { if (!response.ok) throw new Error(response.status === 404 ? 'Imóvel não encontrado.' : 'Não foi possível carregar este imóvel.'); return response.json(); })
-    .then(function (data) { if (!data.imovel) throw new Error('Imóvel não encontrado.'); renderProperty(data.imovel); initFavorite(); })
+    .then(function (data) { if (!data.imovel) throw new Error('Imóvel não encontrado.'); renderProperty(data.imovel); })
     .catch(function (error) { showLoadError(error.message); });
 })();
