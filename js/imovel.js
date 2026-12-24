@@ -197,6 +197,12 @@
     document.querySelector('.im-content').setAttribute('aria-busy', 'false');
     document.getElementById('gallery-empty').textContent = text;
   }
+  var cacheStatus = document.getElementById('im-cache-status');
+  function showCacheStatus(text) {
+    if (!cacheStatus) return;
+    cacheStatus.textContent = text;
+    cacheStatus.hidden = !text;
+  }
 
   function paintFavorite() {
     favoriteButton.setAttribute('aria-pressed', String(favorite));
@@ -277,8 +283,35 @@
     return;
   }
   initFavorite();
-  fetch(api + '/api/imoveis/' + encodeURIComponent(propertyId), { headers: { Accept: 'application/json' } })
-    .then(function (response) { if (!response.ok) throw new Error(response.status === 404 ? 'Imóvel não encontrado.' : 'Não foi possível carregar este imóvel.'); return response.json(); })
-    .then(function (data) { if (!data.imovel) throw new Error('Imóvel não encontrado.'); renderProperty(data.imovel); })
-    .catch(function (error) { showLoadError(error.message); });
+  var cachedProperty = window.ArinoPublicApi.readPropertyDetails(propertyId);
+  if (cachedProperty) {
+    renderProperty(cachedProperty.property);
+    if (!cachedProperty.isFresh) {
+      showCacheStatus('Exibindo dados salvos que podem estar desatualizados enquanto atualizamos.');
+    }
+  }
+
+  if (!cachedProperty || !cachedProperty.isFresh) {
+    var content = document.querySelector('.im-content');
+    content.setAttribute('aria-busy', 'true');
+    window.ArinoPublicApi.fetchPropertyDetails(api, propertyId)
+      .then(function (property) {
+        renderProperty(property);
+        showCacheStatus('');
+      })
+      .catch(function (error) {
+        content.setAttribute('aria-busy', 'false');
+        if (cachedProperty) {
+          console.warn('[Arino Imóveis] Atualização dos detalhes falhou:', error);
+          showCacheStatus('Não foi possível atualizar. Os dados salvos podem estar desatualizados.');
+          return;
+        }
+        showLoadError(error.message);
+      })
+      .finally(function () {
+        content.setAttribute('aria-busy', 'false');
+      });
+  } else {
+    document.querySelector('.im-content').setAttribute('aria-busy', 'false');
+  }
 })();

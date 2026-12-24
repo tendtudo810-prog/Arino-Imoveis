@@ -17,6 +17,9 @@
         nobres: document.querySelector('#nobres .prop-grid'),
         disponiveis: document.querySelector('#disponiveis .prop-grid')
     };
+    const propertyPrefetcher = window.ArinoPublicApi.createPropertyPrefetcher(
+        API_BASE
+    );
 
     const PER_PAGE = 50;
     const INITIAL_VISIBLE_PROPERTIES = 12;
@@ -220,10 +223,12 @@
             : '';
 
         const propertyId = encodeURIComponent(property.id ?? '');
+        const propertyDataId = escapeHTML(property.id ?? '');
 
         return `
             <div class="prop-item reveal"
                  data-kind="${kind}"
+                 data-property-id="${propertyDataId}"
                  style="--d: ${Math.min(index * 0.06, 0.36)}s">
 
                 <article class="prop">
@@ -291,6 +296,7 @@
         grid.innerHTML = properties
             .map((property, index) => createCard(property, index))
             .join('');
+        propertyPrefetcher.observe(grid);
     }
 
     // =====================================================
@@ -418,6 +424,7 @@
     const PROPERTY_CACHE_KEY = 'catalog';
     let loadPromise = null;
     let hasDisplayedProperties = false;
+    let cachedCatalog = null;
 
     async function loadPropertiesOnce() {
         let initialPageRendered = false;
@@ -428,7 +435,11 @@
             if (hasDisplayedProperties) {
                 appendGridNotice(
                     grids.disponiveis,
-                    'Exibindo imóveis salvos ou já carregados enquanto atualizamos. Esses dados podem estar desatualizados.'
+                    cachedCatalog && cachedCatalog.partial
+                        ? 'Exibindo parte do catálogo salvo enquanto atualizamos. A lista pode estar incompleta ou desatualizada.'
+                        : cachedCatalog
+                            ? 'Exibindo imóveis salvos neste dispositivo enquanto atualizamos. Esses dados podem estar desatualizados.'
+                            : 'Exibindo imóveis já carregados enquanto atualizamos. A lista pode estar incompleta.'
                 );
             } else {
                 Object.values(grids).forEach(grid => {
@@ -441,6 +452,8 @@
             const allProperties = await fetchAllProperties((firstPage, hasMorePages) => {
                 initialPageRendered = true;
                 catalogHasMorePages = hasMorePages;
+                if (hasDisplayedProperties && hasMorePages) return;
+
                 hasDisplayedProperties = true;
                 renderPropertyGroups(
                     firstPage,
@@ -452,6 +465,11 @@
                         PROPERTY_CACHE_KEY,
                         firstPage
                     );
+                    cachedCatalog = {
+                        properties: firstPage,
+                        isFresh: firstPage.length <= 250,
+                        partial: firstPage.length > 250
+                    };
                 }
             });
             if (catalogHasMorePages) {
@@ -459,6 +477,11 @@
                     PROPERTY_CACHE_KEY,
                     allProperties
                 );
+                cachedCatalog = {
+                    properties: allProperties.slice(0, 250),
+                    isFresh: allProperties.length <= 250,
+                    partial: allProperties.length > 250
+                };
                 renderPropertyGroups(
                     allProperties,
                     getFeaturedFromPage(allProperties)
@@ -476,9 +499,12 @@
             );
 
             if (initialPageRendered) {
+                clearGridNotices();
                 appendGridNotice(
                     grids.disponiveis,
-                    'Não foi possível atualizar todo o catálogo. Os imóveis exibidos podem estar incompletos ou desatualizados.',
+                    hasDisplayedProperties && cachedCatalog
+                        ? 'Não foi possível atualizar o catálogo. Os imóveis salvos foram mantidos e podem estar desatualizados.'
+                        : 'Não foi possível atualizar todo o catálogo. Os imóveis exibidos podem estar incompletos ou desatualizados.',
                     loadProperties
                 );
             } else {
@@ -488,11 +514,16 @@
                     });
                 }
                 const temporary = window.ArinoPublicApi.isTemporaryError(error);
-                const message = temporary
-                    ? (hasDisplayedProperties
-                        ? 'Não foi possível atualizar os imóveis. O servidor pode estar iniciando; os dados salvos nesta sessão podem estar desatualizados.'
-                        : 'Não foi possível carregar os imóveis. O servidor pode estar iniciando; tente novamente em instantes.')
-                    : 'A API não aceitou a consulta de imóveis. Tente novamente ou volte mais tarde.';
+                let message;
+                if (!temporary) {
+                    message = 'A API não aceitou a consulta de imóveis. Tente novamente ou volte mais tarde.';
+                } else if (cachedCatalog) {
+                    message = 'Não foi possível atualizar os imóveis. O servidor pode estar iniciando; os dados salvos podem estar desatualizados.';
+                } else if (hasDisplayedProperties) {
+                    message = 'Não foi possível concluir o carregamento. Os imóveis já exibidos podem estar incompletos.';
+                } else {
+                    message = 'Não foi possível carregar os imóveis. O servidor pode estar iniciando; tente novamente em instantes.';
+                }
                 Object.values(grids).forEach(grid => appendGridNotice(
                     grid,
                     message,
@@ -502,8 +533,16 @@
         }
     }
 
-    function loadProperties() {
+    function loadProperties(force) {
         if (loadPromise) return loadPromise;
+        if (cachedCatalog && cachedCatalog.isFresh && !force) {
+            clearGridNotices();
+            appendGridNotice(
+                grids.disponiveis,
+                'Imóveis carregados do cache recente deste dispositivo.'
+            );
+            return Promise.resolve();
+        }
         loadPromise = loadPropertiesOnce().finally(() => {
             loadPromise = null;
         });
@@ -514,7 +553,7 @@
     // 7. INICIALIZAÇÃO
     // =====================================================
 
-    const cachedCatalog = window.ArinoPublicApi.readProperties(
+    cachedCatalog = window.ArinoPublicApi.readProperties(
         PROPERTY_CACHE_KEY
     );
     if (cachedCatalog) {
@@ -526,7 +565,11 @@
         );
         appendGridNotice(
             grids.disponiveis,
-            'Exibindo imóveis salvos nesta sessão enquanto atualizamos. Esses dados podem estar desatualizados.'
+            cachedCatalog.isFresh
+                ? 'Imóveis carregados do cache recente deste dispositivo.'
+                : cachedCatalog.partial
+                    ? 'Exibindo parte do catálogo salvo; a lista pode estar incompleta ou desatualizada.'
+                    : 'Exibindo imóveis salvos neste dispositivo enquanto atualizamos. Esses dados podem estar desatualizados.'
         );
     } else {
         Object.values(grids).forEach(grid => {

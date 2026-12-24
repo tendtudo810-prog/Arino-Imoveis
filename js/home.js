@@ -228,6 +228,9 @@
   var activeFilter = 'all';
 
   var apiBase = String(window.ARINO_API_URL || '').replace(/\/+$/, '');
+  var propertyPrefetcher = apiBase
+    ? window.ArinoPublicApi.createPropertyPrefetcher(apiBase)
+    : null;
 
   function escapeHTML(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
@@ -351,6 +354,7 @@
 
     card.className = 'prop-item reveal in';
     card.dataset.kind = kind;
+    card.dataset.propertyId = String(property.id);
 
     card.innerHTML =
       '<a class="prop" href="imovel-detalhado.html?id=' +
@@ -488,11 +492,13 @@
 
     createFilters();
     applyFilter(activeFilter);
+    if (propertyPrefetcher) propertyPrefetcher.observe(grid);
   }
 
   var HIGHLIGHTS_CACHE_KEY = 'home-highlights';
   var highlightsRequest = null;
   var hasCachedHighlights = false;
+  var cachedHighlights = null;
 
   function showHighlightsStatus(message, retry) {
     if (!grid) return;
@@ -509,16 +515,23 @@
       button.type = 'button';
       button.className = 'btn property-retry';
       button.textContent = 'Tentar novamente';
-      button.addEventListener('click', loadHighlights);
+      button.addEventListener('click', function () {
+        loadHighlights(true);
+      });
       grid.appendChild(button);
     }
   }
 
   /* ---------- load highlights ---------- */
 
-  async function loadHighlights() {
+  async function loadHighlights(force) {
     if (!grid) return;
     if (highlightsRequest) return highlightsRequest;
+
+    if (cachedHighlights && cachedHighlights.isFresh && !force) {
+      showHighlightsStatus('Destaques carregados do cache recente deste dispositivo.');
+      return Promise.resolve(cachedHighlights.properties);
+    }
 
     if (!apiBase) {
       showHighlightsStatus('Endereço da API não configurado.');
@@ -530,7 +543,7 @@
       showHighlightsStatus('Carregando imóveis em destaque...');
     } else {
       showHighlightsStatus(
-        'Exibindo destaques salvos nesta sessão enquanto atualizamos. Esses dados podem estar desatualizados.'
+        'Exibindo destaques salvos neste dispositivo enquanto atualizamos. Esses dados podem estar desatualizados.'
       );
     }
 
@@ -539,6 +552,12 @@
     ).then(function (data) {
       renderProperties(data);
       window.ArinoPublicApi.saveProperties(HIGHLIGHTS_CACHE_KEY, properties);
+      cachedHighlights = {
+        properties: properties.slice(),
+        isFresh: true,
+        partial: false
+      };
+      hasCachedHighlights = true;
     }).catch(function (error) {
       console.error('Erro ao carregar imóveis destacados:', error);
       var temporary = window.ArinoPublicApi.isTemporaryError(error);
@@ -578,14 +597,16 @@
     });
   }
 
-  var cachedHighlights = window.ArinoPublicApi.readProperties(
+  cachedHighlights = window.ArinoPublicApi.readProperties(
     HIGHLIGHTS_CACHE_KEY
   );
   if (cachedHighlights) {
     hasCachedHighlights = true;
     renderProperties(cachedHighlights.properties);
     showHighlightsStatus(
-      'Exibindo destaques salvos nesta sessão enquanto atualizamos. Esses dados podem estar desatualizados.'
+      cachedHighlights.isFresh
+        ? 'Destaques carregados do cache recente deste dispositivo.'
+        : 'Exibindo destaques salvos neste dispositivo enquanto atualizamos. Esses dados podem estar desatualizados.'
     );
   } else {
     showHighlightsStatus('Carregando imóveis em destaque...');

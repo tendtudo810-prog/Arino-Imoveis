@@ -533,6 +533,7 @@ main section[id], .ft[id] { scroll-margin-top: calc(var(--hd-h) + 64px); }
   max-width: 22ch;
 }
 .im-loc { margin-top: 12px; font-size: 16px; color: var(--pg-muted); }
+.im-cache-status { margin-top: 10px; color: var(--pg-muted); font-size: 13px; line-height: 1.5; }
 
 .im-block {
   margin-top: 44px;

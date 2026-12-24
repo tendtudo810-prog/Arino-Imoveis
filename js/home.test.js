@@ -15,6 +15,7 @@ function createHomeHarness(cachedHighlights = null) {
   const requests = [];
   let savedProperties = null;
   const children = [];
+  let filterButtons = [];
   const grid = {
     _html: "",
     get innerHTML() { return this._html; },
@@ -38,7 +39,31 @@ function createHomeHarness(cachedHighlights = null) {
       return [];
     },
   };
-  const chips = { hidden: true, querySelectorAll: () => [] };
+  const chips = {
+    hidden: true,
+    _html: "",
+    get innerHTML() { return this._html; },
+    set innerHTML(value) {
+      this._html = value;
+      filterButtons = Array.from(value.matchAll(/data-filter="([^"]+)"/g))
+        .map((match) => {
+          const listeners = new Map();
+          return {
+            dataset: { filter: match[1] },
+            pressed: null,
+            setAttribute(name, attributeValue) {
+              if (name === "aria-pressed") this.pressed = attributeValue;
+            },
+            addEventListener(name, handler) { listeners.set(name, handler); },
+            click() {
+              const handler = listeners.get("click");
+              if (handler) handler();
+            },
+          };
+        });
+    },
+    querySelectorAll: () => filterButtons,
+  };
 
   function createElement(tag) {
     const listeners = new Map();
@@ -88,6 +113,7 @@ function createHomeHarness(cachedHighlights = null) {
     addEventListener() {},
     requestAnimationFrame(callback) { callback(); },
     ArinoPublicApi: {
+      createPropertyPrefetcher: () => ({ observe() {} }),
       fetchJSON(url) {
         return new Promise((resolve, reject) => {
           requests.push({ url, resolve, reject });
@@ -123,6 +149,27 @@ function createHomeHarness(cachedHighlights = null) {
   };
 }
 
+test("home filters continue to work with cached properties", () => {
+  const harness = createHomeHarness({
+    properties: [
+      { id: 81, titulo: "Casa à venda", tipo: "Casa", finalidade: "Venda" },
+      { id: 82, titulo: "Apartamento para alugar", tipo: "Apartamento", finalidade: "Aluguel" },
+      { id: 83, titulo: "Lançamento", tipo: "Lançamento", finalidade: "Venda" },
+    ],
+    savedAt: Date.now(),
+    isFresh: true,
+  });
+  const cards = harness.children.filter((element) =>
+    element.className.includes("prop-item")
+  );
+
+  harness.chips.querySelectorAll(".chip")
+    .find((button) => button.dataset.filter === "alugar")
+    .click();
+
+  assert.deepEqual(cards.map((card) => card.hidden), [true, false, true]);
+});
+
 async function waitFor(predicate) {
   const deadline = Date.now() + 1000;
   while (!predicate()) {
@@ -142,6 +189,7 @@ test("home keeps cached public highlights visible while refreshing", async () =>
       preco: 300000,
     }],
     savedAt: Date.now() - 1000,
+    isFresh: false,
   });
   await waitFor(() => harness.requests.length === 1);
 
@@ -194,6 +242,57 @@ test("home offers a manual retry after a temporary API failure", async () => {
   assert.equal(harness.children.some((element) =>
     element.className.includes("property-retry")
   ), false);
+});
+
+test("home skips the API when the persistent cache is still fresh", async () => {
+  const harness = createHomeHarness({
+    properties: [{
+      id: 73,
+      titulo: "Destaque recente",
+      tipo: "Casa",
+      preco: 350000,
+    }],
+    savedAt: Date.now(),
+    isFresh: true,
+  });
+
+  assert.equal(harness.requests.length, 0);
+  assert.match(
+    harness.children.find((element) =>
+      element.className.includes("prop-item")
+    ).innerHTML,
+    /Destaque recente/,
+  );
+  assert.match(
+    harness.children.find((element) => element.className === "grid-status").textContent,
+    /cache recente/,
+  );
+});
+
+test("home keeps stale highlights visible when refresh fails", async () => {
+  const harness = createHomeHarness({
+    properties: [{
+      id: 74,
+      titulo: "Destaque preservado",
+      tipo: "Casa",
+      preco: 375000,
+    }],
+    savedAt: Date.now() - 60 * 1000,
+    isFresh: false,
+  });
+  await waitFor(() => harness.requests.length === 1);
+  harness.requests[0].reject(new TypeError("network unavailable"));
+  await waitFor(() => harness.children.some((element) =>
+    element.className.includes("property-retry")
+  ));
+
+  assert.match(
+    harness.children.find((element) =>
+      element.className.includes("prop-item")
+    ).innerHTML,
+    /Destaque preservado/,
+  );
+  assert.equal(harness.savedProperties, null);
 });
 
 test("home shows a real empty response without an API failure prompt", async () => {

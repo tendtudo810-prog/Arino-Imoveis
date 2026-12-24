@@ -41,7 +41,12 @@ function createListingHarness(options = {}) {
   const errors = [];
   const events = [];
   let cachedProperties = options.cachedProperties
-    ? { properties: options.cachedProperties, savedAt: Date.now() - 1000 }
+    ? {
+        properties: options.cachedProperties,
+        savedAt: Date.now() - 1000,
+        isFresh: options.isFresh === true,
+        partial: options.partial === true,
+      }
     : null;
   let savedProperties = null;
   let activePages = 0;
@@ -74,6 +79,7 @@ function createListingHarness(options = {}) {
     setTimeout,
     dispatchEvent(event) { events.push(event.type); },
     ArinoPublicApi: {
+      createPropertyPrefetcher: () => ({ observe() {} }),
       async fetchJSON(url) {
         const response = await fetch(url);
         if (!response.ok) {
@@ -172,6 +178,7 @@ test("renders first properties before remaining catalog pages finish without a d
 
   const availableGrid = harness.grids.get("#disponiveis .prop-grid");
   const featuredGrid = harness.grids.get("#imoveis .prop-grid");
+  const premiumGrid = harness.grids.get("#nobres .prop-grid");
   assert.equal(
     (availableGrid.innerHTML.match(/href="imovel-detalhado\.html\?id=/g) || []).length,
     12,
@@ -210,6 +217,12 @@ test("renders first properties before remaining catalog pages finish without a d
     (availableGrid.innerHTML.match(/href="imovel-detalhado\.html\?id=/g) || []).length,
     200,
   );
+  const premiumIds = Array.from(
+    premiumGrid.innerHTML.matchAll(/href="imovel-detalhado\.html\?id=(\d+)"/g),
+    (match) => Number(match[1]),
+  );
+  assert.equal(premiumIds[0], 200);
+  assert.equal(premiumIds[premiumIds.length - 1], 1);
 
   assert.deepEqual(harness.errors, []);
 });
@@ -258,6 +271,45 @@ test("shows cached public properties while the API refresh is pending", async ()
   });
   await waitFor(() => /Imóvel 2/.test(availableGrid.innerHTML));
   assert.equal(harness.savedProperties.length, 2);
+});
+
+test("does not request the catalog again while cached data is fresh", async () => {
+  const harness = createListingHarness({
+    cachedProperties: createProperties(800, 2),
+    isFresh: true,
+  });
+  const availableGrid = harness.grids.get("#disponiveis .prop-grid");
+
+  assert.equal(harness.requests.length, 0);
+  assert.match(availableGrid.innerHTML, /Imóvel 800/);
+  assert.match(availableGrid.notices[0].textContent, /cache recente/);
+});
+
+test("keeps the complete stale catalog visible until every refresh page succeeds", async () => {
+  const cached = createProperties(700, 4);
+  const harness = createListingHarness({ cachedProperties: cached });
+  await waitFor(() => Boolean(pageRequest(harness, 1)));
+  pageRequest(harness, 1).complete({
+    imoveis: createProperties(1, 50),
+    paginacao: { total_paginas: 2 },
+  });
+  await waitFor(() => Boolean(pageRequest(harness, 2)));
+
+  const availableGrid = harness.grids.get("#disponiveis .prop-grid");
+  assert.match(availableGrid.innerHTML, /Imóvel 700/);
+  assert.doesNotMatch(availableGrid.innerHTML, /Imóvel 1/);
+  pageRequest(harness, 2).complete({ erro: "offline" }, 503);
+  await waitFor(() => availableGrid.notices.some((notice) =>
+    /foram mantidos/.test(notice.textContent)
+  ));
+  assert.match(availableGrid.innerHTML, /Imóvel 700/);
+  assert.equal(
+    availableGrid.notices.some((notice) =>
+      /foram mantidos/.test(notice.textContent)
+    ),
+    true,
+  );
+  assert.equal(harness.savedProperties, null);
 });
 
 test("offers one manual retry after temporary API failure", async () => {

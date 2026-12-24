@@ -238,17 +238,32 @@ outros status HTTP não são repetidas automaticamente. Sem sucesso, a página
 mantém o estado atual, explica que o servidor pode estar iniciando e oferece
 retry manual; não há polling.
 
-As duas páginas guardam temporariamente apenas campos públicos permitidos de
-imóveis em `sessionStorage`, limitado a 250 registros por chave e 24 horas.
-Dados previamente carregados permanecem visíveis durante a atualização com
-aviso explícito de que podem estar desatualizados. Nenhum conteúdo de
-autenticação, administrativo, telefone/email, senha ou token é serializado.
+As páginas inicial e de imóveis guardam no `localStorage` apenas campos
+públicos permitidos de imóveis, limitados a 250 registros por chave. O TTL de
+frescor é de 30 segundos e dados antigos são aceitos como stale por no máximo
+24 horas; o `sessionStorage` continua como fallback e caches legados são
+migrados quando possível. Dados stale aparecem imediatamente com aviso enquanto
+a API atualiza em segundo plano. A listagem só substitui um catálogo antigo
+depois de receber todas as páginas; uma atualização parcial ou falha mantém o
+último catálogo válido. Dados frescos não geram uma chamada redundante nesse
+período.
+
+Os detalhes públicos são mantidos em uma chave separada, com allowlist
+específica de campos, até 20 imóveis e TTLs iguais. O pré-carregamento começa
+para até três imóveis por página: por proximidade da viewport (margem de 400 px,
+útil em touch), hover do mouse ou foco por teclado; `pointerdown` touch também
+serve de fallback. Respostas concluídas são reutilizadas na página do detalhe,
+e requisições GET simultâneas para a mesma URL compartilham a mesma promise.
+Falha no pré-carregamento não bloqueia o carregamento normal. Nenhum conteúdo
+de autenticação, administrativo, telefone/email, senha ou token é serializado.
 Uma resposta vazia válida continua exibindo o estado de catálogo sem resultados,
 distinto da falha de rede/API.
 
 Testes mockados locais validaram JSON normal, status transitório, timeout,
-limite total de duas tentativas, resposta HTML/malformada, cache público com
-allowlist, cache expirado, carregamento de cache na home/listagem, retry manual
-sem requisições ou cards duplicados, estados vazios e preservação da paginação
-progressiva. Não foi feito deploy; medições da versão publicada não validam as
-alterações locais nem provam redução do tempo de cold start do Render.
+limite total de duas tentativas, resposta HTML/malformada, cache persistente e
+migração do cache legado, TTL/stale, allowlists públicas, deduplicação de GET,
+reutilização de detalhes e limites/eventos do pré-carregamento. Os testes das
+páginas verificam cache imediato, refresh e preservação dos dados diante de
+falha, além de carregamento progressivo, ordenação, filtros e estados vazios.
+Não foi feito deploy; medições da versão publicada não validam as alterações
+locais nem provam redução do tempo de cold start do Render.
