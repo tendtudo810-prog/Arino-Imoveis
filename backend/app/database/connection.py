@@ -8,7 +8,7 @@ from typing import Any, Optional
 from urllib.parse import unquote, urlsplit
 
 from dotenv import load_dotenv
-from flask import has_request_context, request
+from flask import g, has_request_context, request
 from mysql.connector import Error
 from mysql.connector.errors import PoolError
 from mysql.connector.pooling import MySQLConnectionPool, PooledMySQLConnection
@@ -116,24 +116,70 @@ def _sanitizar_mensagem_mysql(mensagem, parametros):
     return mensagem
 
 
+def _contexto_performance():
+    if not has_request_context():
+        return "background", "background"
+    return (
+        getattr(g, "arino_request_id", "unassigned"),
+        request.endpoint or "unknown"
+    )
+
+
+def _log_db_performance(
+    evento: str,
+    request_id: Optional[str] = None,
+    endpoint: Optional[str] = None,
+    **campos: Any
+) -> None:
+    contexto_request_id, contexto_endpoint = _contexto_performance()
+    request_id = request_id or contexto_request_id
+    endpoint = endpoint or contexto_endpoint
+    detalhes = " ".join(f"{nome}={valor}" for nome, valor in campos.items())
+    sufixo = f" {detalhes}" if detalhes else ""
+    print(
+        f"[db-performance] event={evento} "
+        f"request_id={request_id} endpoint={endpoint}{sufixo}"
+    )
+
+
 def fechar_recursos(conexao: Any, cursor: Any = None) -> None:
     try:
         if cursor is not None:
+            inicio = perf_counter()
+            resultado = "sucesso"
             try:
                 cursor.close()
             except Exception as erro:
+                resultado = "erro"
                 print(
                     "[db-cleanup] event=cursor_close "
                     f"result=erro tipo={type(erro).__name__}"
                 )
+            finally:
+                _log_db_performance(
+                    "cursor_close",
+                    duration_ms=f"{(perf_counter() - inicio) * 1000:.2f}",
+                    result=resultado
+                )
     finally:
         if conexao is not None:
+            inicio = perf_counter()
+            resultado = "sucesso"
             try:
                 conexao.close()
             except Exception as erro:
+                resultado = "erro"
                 print(
                     "[db-cleanup] event=connection_close "
                     f"result=erro tipo={type(erro).__name__}"
+                )
+            finally:
+                _log_db_performance(
+                    "pool_release",
+                    duration_ms=f"{(perf_counter() - inicio) * 1000:.2f}",
+                    result=resultado,
+                    operation="pooled_close",
+                    includes_reset_session="true"
                 )
 
 
@@ -214,9 +260,15 @@ def _configurar_tls(parametros: dict[str, Any]) -> None:
 
 
 class CursorMedido:
-    def __init__(self, cursor: Any, endpoint: str) -> None:
+    def __init__(
+        self,
+        cursor: Any,
+        endpoint: str,
+        request_id: Optional[str] = None
+    ) -> None:
         self._cursor = cursor
         self._endpoint = endpoint
+        self._request_id = request_id or _contexto_performance()[0]
         self._query_index = 0
 
     def _medir(
@@ -236,11 +288,14 @@ class CursorMedido:
             raise
         finally:
             duracao_ms = (perf_counter() - inicio) * 1000
-            print(
-                f"[db-performance] event={evento} "
-                f"endpoint={self._endpoint} "
-                f"query_index={self._query_index} operation={operacao} "
-                f"duration_ms={duracao_ms:.2f} result={resultado}"
+            _log_db_performance(
+                evento,
+                request_id=self._request_id,
+                endpoint=self._endpoint,
+                query_index=self._query_index,
+                operation=operacao,
+                duration_ms=f"{duracao_ms:.2f}",
+                result=resultado
             )
 
     def execute(self, *args: Any, **kwargs: Any) -> Any:
@@ -283,12 +338,12 @@ class CursorMedido:
 
 
 def cursor_com_tempo(conexao: Any, **kwargs: Any) -> CursorMedido:
-    endpoint = (
-        request.endpoint or "unknown"
-        if has_request_context()
-        else "background"
+    request_id, endpoint = _contexto_performance()
+    return CursorMedido(
+        conexao.cursor(**kwargs),
+        endpoint,
+        request_id=request_id
     )
-    return CursorMedido(conexao.cursor(**kwargs), endpoint)
 
 
 def _obter_pool() -> Optional[MySQLConnectionPool]:
@@ -303,10 +358,13 @@ def _obter_pool() -> Optional[MySQLConnectionPool]:
 
         inicio = perf_counter()
         parametros = None
+        resultado = "erro"
+        pool_size = "unknown"
 
         try:
             parametros = _obter_parametros_conexao()
             pool_config = _obter_configuracao_pool()
+            pool_size = pool_config["pool_size"]
             _configurar_tls(parametros)
 
             parametros.update({
@@ -323,11 +381,7 @@ def _obter_pool() -> Optional[MySQLConnectionPool]:
                 **parametros
             )
             _connection_pool = pool
-            duracao_ms = (perf_counter() - inicio) * 1000
-            print(
-                "[db-performance] event=pool_init "
-                f"duration_ms={duracao_ms:.2f} pool_size={pool_config['pool_size']}"
-            )
+            resultado = "sucesso"
             return pool
 
         except PoolError as erro:
@@ -366,6 +420,13 @@ def _obter_pool() -> Optional[MySQLConnectionPool]:
                 f"a configuração de {origem} é inválida."
             )
             return None
+        finally:
+            _log_db_performance(
+                "pool_init",
+                duration_ms=f"{(perf_counter() - inicio) * 1000:.2f}",
+                pool_size=pool_size,
+                result=resultado
+            )
 
 
 def conectar() -> Optional[PooledMySQLConnection]:
@@ -377,10 +438,11 @@ def conectar() -> Optional[PooledMySQLConnection]:
     try:
         pool_config = _obter_configuracao_pool()
     except (UnicodeError, ValueError):
-        print(
-            "[db-performance] event=pool_acquire "
-            "duration_ms=0.00 result=erro "
-            "motivo=configuracao_pool_invalida"
+        _log_db_performance(
+            "pool_acquire",
+            duration_ms="0.00",
+            result="erro",
+            motivo="configuracao_pool_invalida"
         )
         return None
     deadline = inicio + pool_config["acquire_timeout"]
@@ -388,24 +450,32 @@ def conectar() -> Optional[PooledMySQLConnection]:
     while True:
         try:
             conexao = pool.get_connection()
-            print(
-                "[db-performance] event=pool_acquire "
-                f"duration_ms={(perf_counter() - inicio) * 1000:.2f} result=sucesso"
+            _log_db_performance(
+                "pool_acquire",
+                duration_ms=f"{(perf_counter() - inicio) * 1000:.2f}",
+                result="sucesso"
             )
             return conexao
 
         except PoolError as erro:
             agora = perf_counter()
             if agora >= deadline:
-                print(
-                    "[db-performance] event=pool_acquire "
-                    f"duration_ms={(agora - inicio) * 1000:.2f} "
-                    f"result=timeout tipo={type(erro).__name__}"
+                _log_db_performance(
+                    "pool_acquire",
+                    duration_ms=f"{(agora - inicio) * 1000:.2f}",
+                    result="timeout",
+                    tipo=type(erro).__name__
                 )
                 return None
             sleep(min(pool_config["retry_interval"], deadline - agora))
 
         except Error as erro:
+            _log_db_performance(
+                "pool_acquire",
+                duration_ms=f"{(perf_counter() - inicio) * 1000:.2f}",
+                result="erro",
+                tipo=type(erro).__name__
+            )
             mensagem = _sanitizar_mensagem_mysql(
                 getattr(erro, "msg", None) or str(erro),
                 None

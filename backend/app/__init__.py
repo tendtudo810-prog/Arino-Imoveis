@@ -1,5 +1,8 @@
 
-from flask import Flask, g
+from time import perf_counter
+from uuid import uuid4
+
+from flask import Flask, g, request
 from flask_cors import CORS
 
 from app.database.connection import conectar, cursor_com_tempo, fechar_recursos
@@ -33,6 +36,25 @@ def create_app():
     app.register_blueprint(usuarios_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(imoveis_bp)
+
+    @app.before_request
+    def iniciar_medicao_requisicao():
+        g.arino_request_id = uuid4().hex
+        g.arino_request_started_at = perf_counter()
+
+    @app.after_request
+    def registrar_tempo_total_requisicao(resposta):
+        request_id = g.arino_request_id
+        endpoint = request.endpoint or "unknown"
+        duracao_ms = (perf_counter() - g.arino_request_started_at) * 1000
+        resposta.headers["X-Request-ID"] = request_id
+        print(
+            "[request-performance] event=request_complete "
+            f"request_id={request_id} method={request.method} "
+            f"endpoint={endpoint} status={resposta.status_code} "
+            f"duration_ms={duracao_ms:.2f}"
+        )
+        return resposta
 
     @app.after_request
     def renovar_cookie_de_sessao(resposta):

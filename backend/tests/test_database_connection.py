@@ -7,6 +7,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from flask import g
 from mysql.connector.errors import PoolError
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -14,6 +15,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.database import connection as database
+import app as application
 
 
 class DatabaseConnectionTests(unittest.TestCase):
@@ -64,10 +66,12 @@ class DatabaseConnectionTests(unittest.TestCase):
             ) as pool_factory,
             redirect_stdout(output),
         ):
-            first = database.conectar()
-            first.close()
-            second = database.conectar()
-            second.close()
+            with application.create_app().test_request_context("/api/health"):
+                g.arino_request_id = "pool-test-request"
+                first = database.conectar()
+                first.close()
+                second = database.conectar()
+                second.close()
 
             pool_factory.assert_called_once()
             pool = database._connection_pool
@@ -83,7 +87,9 @@ class DatabaseConnectionTests(unittest.TestCase):
             self.assertNotIn("ssl_verify_identity", pool.options)
 
         self.assertIn("event=pool_init", output.getvalue())
+        self.assertIn("event=pool_init request_id=pool-test-request", output.getvalue())
         self.assertEqual(output.getvalue().count("event=pool_acquire"), 2)
+        self.assertEqual(output.getvalue().count("request_id=pool-test-request"), 3)
 
     def test_two_concurrent_acquisitions_share_available_pool(self):
         class FakeLease:
@@ -237,6 +243,38 @@ class DatabaseConnectionTests(unittest.TestCase):
         self.assertIn("event=sql", output.getvalue())
         self.assertIn("event=sql_fetch", output.getvalue())
         self.assertNotIn("private@example.test", output.getvalue())
+
+    def test_request_id_correlates_database_and_total_request_events(self):
+        app = application.create_app()
+        connection = Mock()
+        raw_cursor = Mock()
+        raw_cursor.fetchone.return_value = ("arino_test",)
+        connection.cursor.return_value = raw_cursor
+        output = io.StringIO()
+
+        with (
+            patch.object(application, "conectar", return_value=connection),
+            redirect_stdout(output),
+        ):
+            response = app.test_client().get(
+                "/api/health?private=private@example.test"
+            )
+
+        request_id = response.headers["X-Request-ID"]
+        log_output = output.getvalue()
+        self.assertRegex(request_id, r"^[0-9a-f]{32}$")
+        self.assertEqual(response.status_code, 200)
+        for evento in (
+            "sql",
+            "sql_fetch",
+            "cursor_close",
+            "pool_release",
+            "request_complete",
+        ):
+            self.assertIn(f"event={evento} request_id={request_id}", log_output)
+        self.assertIn("includes_reset_session=true", log_output)
+        self.assertNotIn("private@example.test", log_output)
+        self.assertNotIn("SELECT DATABASE()", log_output)
 
     def test_sql_timing_preserves_execution_errors(self):
         raw_cursor = Mock()
