@@ -115,14 +115,28 @@ def create_app():
                         """
                     )
                     banco, hostname, versao, connection_id = cursor.fetchone()
-                    return {
+                    resposta = {
                         "api": "online",
                         "database": "online",
                         "database_name": banco,
                         "hostname": hostname,
                         "version": versao,
                         "connection_id": connection_id
-                    }, 200
+                    }
+
+                    try:
+                        cursor.execute("SHOW TABLES")
+                        resposta["database_tables"] = [
+                            linha[0] for linha in cursor.fetchall()
+                        ]
+                    except Exception as erro:
+                        app.logger.warning(
+                            "Falha ao listar tabelas do banco "
+                            "tipo=%s",
+                            type(erro).__name__
+                        )
+
+                    return resposta, 200
                 except Exception as erro:
                     app.logger.warning(
                         "Falha no diagnóstico detalhado do banco "

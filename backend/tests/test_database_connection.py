@@ -286,6 +286,10 @@ class DatabaseConnectionTests(unittest.TestCase):
             "TiDB-v8.5.0",
             48291,
         )
+        raw_cursor.fetchall.return_value = [
+            ("tbl_imoveis",),
+            ("tbl_usuarios",),
+        ]
         connection.cursor.return_value = raw_cursor
 
         with (
@@ -305,17 +309,22 @@ class DatabaseConnectionTests(unittest.TestCase):
             "hostname": "tidb-node",
             "version": "TiDB-v8.5.0",
             "connection_id": 48291,
+            "database_tables": ["tbl_imoveis", "tbl_usuarios"],
         })
         self.assertNotIn("expected", response.get_data(as_text=True))
-        raw_cursor.execute.assert_called_once_with(
-            """
+        self.assertEqual(raw_cursor.execute.call_args_list, [
+            unittest.mock.call(
+                """
                         SELECT
                             DATABASE() AS database_name,
                             @@hostname AS hostname,
                             VERSION() AS version,
                             CONNECTION_ID() AS connection_id
                         """
-        )
+            ),
+            unittest.mock.call("SHOW TABLES"),
+        ])
+        raw_cursor.fetchall.assert_called_once_with()
         connection.close.assert_called_once_with()
         raw_cursor.close.assert_called_once_with()
 
@@ -459,6 +468,46 @@ class DatabaseConnectionTests(unittest.TestCase):
             raw_cursor.execute.call_args_list[1],
             unittest.mock.call("SELECT DATABASE()"),
         )
+        connection.close.assert_called_once_with()
+        raw_cursor.close.assert_called_once_with()
+
+    def test_health_table_listing_failure_preserves_healthy_response(self):
+        app = application.create_app()
+        connection = Mock()
+        raw_cursor = Mock()
+        raw_cursor.fetchone.return_value = (
+            "arino_test",
+            "tidb-node",
+            "TiDB-v8.5.0",
+            48291,
+        )
+        error_message = "table listing failure detail"
+        raw_cursor.fetchall.side_effect = RuntimeError(error_message)
+        connection.cursor.return_value = raw_cursor
+
+        with (
+            patch.object(application, "conectar", return_value=connection),
+            patch.dict(os.environ, {"ARINO_DB_DIAGNOSTIC_TOKEN": "expected"}),
+            self.assertLogs(app.logger, level="WARNING") as logs,
+        ):
+            response = app.test_client().get(
+                "/api/health",
+                headers={"X-Arino-DB-Diagnostic-Token": "expected"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {
+            "api": "online",
+            "database": "online",
+            "database_name": "arino_test",
+            "hostname": "tidb-node",
+            "version": "TiDB-v8.5.0",
+            "connection_id": 48291,
+        })
+        self.assertEqual(raw_cursor.execute.call_count, 2)
+        raw_cursor.execute.assert_any_call("SHOW TABLES")
+        self.assertIn("tipo=RuntimeError", "\n".join(logs.output))
+        self.assertNotIn(error_message, "\n".join(logs.output))
         connection.close.assert_called_once_with()
         raw_cursor.close.assert_called_once_with()
 
