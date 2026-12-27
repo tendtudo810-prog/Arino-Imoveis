@@ -280,7 +280,12 @@ class DatabaseConnectionTests(unittest.TestCase):
         app = application.create_app()
         connection = Mock()
         raw_cursor = Mock()
-        raw_cursor.fetchone.side_effect = [("arino_test",), ("tidb-node",)]
+        raw_cursor.fetchone.return_value = (
+            "arino_test",
+            "tidb-node",
+            "TiDB-v8.5.0",
+            48291,
+        )
         connection.cursor.return_value = raw_cursor
 
         with (
@@ -297,13 +302,20 @@ class DatabaseConnectionTests(unittest.TestCase):
             "api": "online",
             "database": "online",
             "database_name": "arino_test",
-            "database_hostname": "tidb-node",
+            "hostname": "tidb-node",
+            "version": "TiDB-v8.5.0",
+            "connection_id": 48291,
         })
         self.assertNotIn("expected", response.get_data(as_text=True))
-        self.assertEqual(raw_cursor.execute.call_args_list, [
-            unittest.mock.call("SELECT DATABASE()"),
-            unittest.mock.call("SELECT @@hostname"),
-        ])
+        raw_cursor.execute.assert_called_once_with(
+            """
+                        SELECT
+                            DATABASE() AS database_name,
+                            @@hostname AS hostname,
+                            VERSION() AS version,
+                            CONNECTION_ID() AS connection_id
+                        """
+        )
         connection.close.assert_called_once_with()
         raw_cursor.close.assert_called_once_with()
 
@@ -388,7 +400,7 @@ class DatabaseConnectionTests(unittest.TestCase):
         raw_cursor = Mock()
         raw_cursor.fetchone.return_value = ("arino_test",)
         token = "diagnostic-token-must-not-appear-in-logs"
-        raw_cursor.execute.side_effect = [None, RuntimeError(token)]
+        raw_cursor.execute.side_effect = [RuntimeError(token), None]
         connection.cursor.return_value = raw_cursor
         output = io.StringIO()
 
@@ -407,6 +419,11 @@ class DatabaseConnectionTests(unittest.TestCase):
         self.assertNotIn(token, response.get_data(as_text=True))
         self.assertNotIn(token, "\n".join(captured_logs.output))
         self.assertNotIn(token, output.getvalue())
+        self.assertEqual(raw_cursor.execute.call_count, 2)
+        self.assertEqual(
+            raw_cursor.execute.call_args_list[1],
+            unittest.mock.call("SELECT DATABASE()"),
+        )
         connection.close.assert_called_once_with()
         raw_cursor.close.assert_called_once_with()
 
@@ -416,8 +433,8 @@ class DatabaseConnectionTests(unittest.TestCase):
         raw_cursor = Mock()
         raw_cursor.fetchone.return_value = ("arino_test",)
         raw_cursor.execute.side_effect = [
-            None,
             RuntimeError("diagnostic query failed"),
+            None,
         ]
         connection.cursor.return_value = raw_cursor
 
@@ -437,6 +454,11 @@ class DatabaseConnectionTests(unittest.TestCase):
             "database": "online",
             "database_name": "arino_test",
         })
+        self.assertEqual(raw_cursor.execute.call_count, 2)
+        self.assertEqual(
+            raw_cursor.execute.call_args_list[1],
+            unittest.mock.call("SELECT DATABASE()"),
+        )
         connection.close.assert_called_once_with()
         raw_cursor.close.assert_called_once_with()
 

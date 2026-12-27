@@ -95,40 +95,48 @@ def create_app():
         cursor = None
         try:
             cursor = cursor_com_tempo(conexao)
-            cursor.execute("SELECT DATABASE()")
-            banco = cursor.fetchone()[0]
-
             token_esperado = os.environ.get("ARINO_DB_DIAGNOSTIC_TOKEN")
             token_recebido = request.headers.get(
                 "X-Arino-DB-Diagnostic-Token",
                 ""
             )
-            hostname_disponivel = False
-            hostname = None
-
             if token_esperado and token_recebido and hmac.compare_digest(
                 token_esperado.encode("utf-8"),
                 token_recebido.encode("utf-8")
             ):
                 try:
-                    cursor.execute("SELECT @@hostname")
-                    hostname = cursor.fetchone()[0]
-                    hostname_disponivel = True
+                    cursor.execute(
+                        """
+                        SELECT
+                            DATABASE() AS database_name,
+                            @@hostname AS hostname,
+                            VERSION() AS version,
+                            CONNECTION_ID() AS connection_id
+                        """
+                    )
+                    banco, hostname, versao, connection_id = cursor.fetchone()
+                    return {
+                        "api": "online",
+                        "database": "online",
+                        "database_name": banco,
+                        "hostname": hostname,
+                        "version": versao,
+                        "connection_id": connection_id
+                    }, 200
                 except Exception as erro:
                     app.logger.warning(
-                        "Falha no diagnóstico de hostname do banco "
+                        "Falha no diagnóstico detalhado do banco "
                         "tipo=%s",
                         type(erro).__name__
                     )
 
-            resposta = {
+            cursor.execute("SELECT DATABASE()")
+            banco = cursor.fetchone()[0]
+            return {
                 "api": "online",
                 "database": "online",
                 "database_name": banco
-            }
-            if hostname_disponivel:
-                resposta["database_hostname"] = hostname
-            return resposta, 200
+            }, 200
 
         except Exception as erro:
             log_exception_safely(
