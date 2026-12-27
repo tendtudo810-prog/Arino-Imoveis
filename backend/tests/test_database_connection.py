@@ -276,6 +276,170 @@ class DatabaseConnectionTests(unittest.TestCase):
         self.assertNotIn("private@example.test", log_output)
         self.assertNotIn("SELECT DATABASE()", log_output)
 
+    def test_health_hostname_diagnostic_requires_matching_token(self):
+        app = application.create_app()
+        connection = Mock()
+        raw_cursor = Mock()
+        raw_cursor.fetchone.side_effect = [("arino_test",), ("tidb-node",)]
+        connection.cursor.return_value = raw_cursor
+
+        with (
+            patch.object(application, "conectar", return_value=connection),
+            patch.dict(os.environ, {"ARINO_DB_DIAGNOSTIC_TOKEN": "expected"}),
+        ):
+            response = app.test_client().get(
+                "/api/health",
+                headers={"X-Arino-DB-Diagnostic-Token": "expected"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {
+            "api": "online",
+            "database": "online",
+            "database_name": "arino_test",
+            "database_hostname": "tidb-node",
+        })
+        self.assertNotIn("expected", response.get_data(as_text=True))
+        self.assertEqual(raw_cursor.execute.call_args_list, [
+            unittest.mock.call("SELECT DATABASE()"),
+            unittest.mock.call("SELECT @@hostname"),
+        ])
+        connection.close.assert_called_once_with()
+        raw_cursor.close.assert_called_once_with()
+
+    def test_health_hostname_diagnostic_is_skipped_without_valid_token(self):
+        app = application.create_app()
+        connection = Mock()
+        raw_cursor = Mock()
+        raw_cursor.fetchone.return_value = ("arino_test",)
+        connection.cursor.return_value = raw_cursor
+
+        with (
+            patch.object(application, "conectar", return_value=connection),
+            patch.dict(os.environ, {"ARINO_DB_DIAGNOSTIC_TOKEN": "expected"}),
+        ):
+            response = app.test_client().get(
+                "/api/health",
+                headers={"X-Arino-DB-Diagnostic-Token": "incorrect"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {
+            "api": "online",
+            "database": "online",
+            "database_name": "arino_test",
+        })
+        raw_cursor.execute.assert_called_once_with("SELECT DATABASE()")
+        connection.close.assert_called_once_with()
+        raw_cursor.close.assert_called_once_with()
+
+    def test_health_hostname_diagnostic_is_skipped_without_header(self):
+        app = application.create_app()
+        connection = Mock()
+        raw_cursor = Mock()
+        raw_cursor.fetchone.return_value = ("arino_test",)
+        connection.cursor.return_value = raw_cursor
+
+        with (
+            patch.object(application, "conectar", return_value=connection),
+            patch.dict(os.environ, {"ARINO_DB_DIAGNOSTIC_TOKEN": "expected"}),
+        ):
+            response = app.test_client().get("/api/health")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {
+            "api": "online",
+            "database": "online",
+            "database_name": "arino_test",
+        })
+        raw_cursor.execute.assert_called_once_with("SELECT DATABASE()")
+        connection.close.assert_called_once_with()
+        raw_cursor.close.assert_called_once_with()
+
+    def test_health_hostname_diagnostic_skips_without_configured_token(self):
+        app = application.create_app()
+        connection = Mock()
+        raw_cursor = Mock()
+        raw_cursor.fetchone.return_value = ("arino_test",)
+        connection.cursor.return_value = raw_cursor
+
+        with (
+            patch.object(application, "conectar", return_value=connection),
+            patch.dict(os.environ, {"ARINO_DB_DIAGNOSTIC_TOKEN": ""}),
+        ):
+            response = app.test_client().get(
+                "/api/health",
+                headers={"X-Arino-DB-Diagnostic-Token": "expected"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {
+            "api": "online",
+            "database": "online",
+            "database_name": "arino_test",
+        })
+        raw_cursor.execute.assert_called_once_with("SELECT DATABASE()")
+        connection.close.assert_called_once_with()
+        raw_cursor.close.assert_called_once_with()
+
+    def test_health_hostname_diagnostic_token_is_not_logged(self):
+        app = application.create_app()
+        connection = Mock()
+        raw_cursor = Mock()
+        raw_cursor.fetchone.return_value = ("arino_test",)
+        token = "diagnostic-token-must-not-appear-in-logs"
+        raw_cursor.execute.side_effect = [None, RuntimeError(token)]
+        connection.cursor.return_value = raw_cursor
+        output = io.StringIO()
+
+        with (
+            patch.object(application, "conectar", return_value=connection),
+            patch.dict(os.environ, {"ARINO_DB_DIAGNOSTIC_TOKEN": token}),
+            redirect_stdout(output),
+            self.assertLogs(app.logger, level="WARNING") as captured_logs,
+        ):
+            response = app.test_client().get(
+                "/api/health",
+                headers={"X-Arino-DB-Diagnostic-Token": token},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(token, response.get_data(as_text=True))
+        self.assertNotIn(token, "\n".join(captured_logs.output))
+        self.assertNotIn(token, output.getvalue())
+        connection.close.assert_called_once_with()
+        raw_cursor.close.assert_called_once_with()
+
+    def test_health_hostname_query_failure_preserves_healthy_response(self):
+        app = application.create_app()
+        connection = Mock()
+        raw_cursor = Mock()
+        raw_cursor.fetchone.return_value = ("arino_test",)
+        raw_cursor.execute.side_effect = [
+            None,
+            RuntimeError("diagnostic query failed"),
+        ]
+        connection.cursor.return_value = raw_cursor
+
+        with (
+            patch.object(application, "conectar", return_value=connection),
+            patch.dict(os.environ, {"ARINO_DB_DIAGNOSTIC_TOKEN": "expected"}),
+            app.test_client() as client,
+        ):
+            response = client.get(
+                "/api/health",
+                headers={"X-Arino-DB-Diagnostic-Token": "expected"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {
+            "api": "online",
+            "database": "online",
+            "database_name": "arino_test",
+        })
+        connection.close.assert_called_once_with()
+        raw_cursor.close.assert_called_once_with()
+
     def test_sql_timing_preserves_execution_errors(self):
         raw_cursor = Mock()
         raw_cursor.execute.side_effect = RuntimeError("query failed")

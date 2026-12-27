@@ -1,4 +1,6 @@
 
+import hmac
+import os
 from time import perf_counter
 from uuid import uuid4
 
@@ -96,11 +98,37 @@ def create_app():
             cursor.execute("SELECT DATABASE()")
             banco = cursor.fetchone()[0]
 
-            return {
+            token_esperado = os.environ.get("ARINO_DB_DIAGNOSTIC_TOKEN")
+            token_recebido = request.headers.get(
+                "X-Arino-DB-Diagnostic-Token",
+                ""
+            )
+            hostname_disponivel = False
+            hostname = None
+
+            if token_esperado and token_recebido and hmac.compare_digest(
+                token_esperado.encode("utf-8"),
+                token_recebido.encode("utf-8")
+            ):
+                try:
+                    cursor.execute("SELECT @@hostname")
+                    hostname = cursor.fetchone()[0]
+                    hostname_disponivel = True
+                except Exception as erro:
+                    app.logger.warning(
+                        "Falha no diagnóstico de hostname do banco "
+                        "tipo=%s",
+                        type(erro).__name__
+                    )
+
+            resposta = {
                 "api": "online",
                 "database": "online",
                 "database_name": banco
-            }, 200
+            }
+            if hostname_disponivel:
+                resposta["database_hostname"] = hostname
+            return resposta, 200
 
         except Exception as erro:
             log_exception_safely(
